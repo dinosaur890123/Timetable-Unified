@@ -31,6 +31,7 @@ export default function PrivacyPage() {
           <li>Your tasks, and how you’ve set up the app.</li>
           <li>Any feedback you send.</li>
         </ul>
+        <p>Your device keeps a copy of your timetable and tasks, so the app opens offline. Signing out removes it.</p>
       </Part>
 
       <Part title="What we note down">
