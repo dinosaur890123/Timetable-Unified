@@ -87,6 +87,7 @@ const Pager = ({ cycle, week, onWeek, known, ...rest }: { cycle: CycleWeek[]; we
       <div ref={scroller} id="day-pages" className="pager" onScroll={onScroll}>
         {pages.map(({ day, cycleWeek }, i) => (
           <section key={day.key} role="tabpanel" aria-label={`${day.name}, week ${cycleWeek.week}`} className="pager__page" inert={i !== at || undefined}>
+            {day.note && <p className="mb-3 text-small text-fg-2">{day.off && day.note !== "No school" ? `No school, ${day.note}` : day.note}</p>}
             <DayColumn day={day} span={span} known={known(cycleWeek)} onPick={pick} {...shared} />
           </section>
         ))}

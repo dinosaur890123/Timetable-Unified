@@ -134,7 +134,7 @@ void main() {
   float ink = mix((.2 + .62 * (1. - shade)) * st.z, .72 + .28 * (1. - shade), lit * lit) * (1. + hot * .3);
   vCol = mix(uNeutral, mix(uLit, uLitHigh, shade * shade * .75), smoothstep(0., .4, lit));
   vCol = mix(vCol, uWarm, honey * .85);
-  vA = mix(dark, min(ink, .95), uInk) * ends * used * uPose.z * mix(1., .6, loose) * (1. - away * .5) * (1. + honey * .55);
+  vA = mix(dark, min(ink, .95), uInk) * ends * used * uPose.z * mix(1., mix(.6, .86, uInk), loose) * (1. - away * .5) * (1. + honey * .55);
   float size = (1.05 + 1.35 * b.w * b.w) * uPose.x * persp;
 
   // One in a few hundred is a fairy light, in season. Each keeps its own slow time.

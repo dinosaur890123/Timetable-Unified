@@ -6,6 +6,9 @@
   column-gap: 0.5rem;
 }
 .week__head { display: flex; align-items: baseline; gap: 0.4375rem; height: 2.25rem; padding-left: 0.125rem; font-size: var(--text-body); line-height: 1.375rem; }
+.week__note { width: 100%; font-size: var(--text-micro); line-height: 1rem; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week--notes .week__head { height: 3.5rem; flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
+[data-off] > .week__column { opacity: 0.38; }
 .week__date { color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .week__day[data-today] .week__head, .week__day[data-today] .week__date { color: var(--accent-ink); }
 .week__column { position: relative; height: calc(var(--m) * var(--long)); }
@@ -28,6 +31,7 @@ button.week__block:active { scale: 0.985; }
 .week__where { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; width: 100%; font-variant-numeric: tabular-nums; }
 .week__where > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week__where > :first-child { flex-shrink: 0; max-width: 100%; }
+.week__block--tight .week__name { -webkit-line-clamp: 1; }
 .week__block--short { padding-block: 0; flex-direction: row; align-items: center; }
 .week__block--short .week__name { font-size: var(--text-small); -webkit-line-clamp: 1; }
 .week__block--short .week__where { width: auto; }

@@ -12,7 +12,8 @@ export const useTodayView = (): TodayView => {
   const context = useDayContext();
   const date = useToday();
   const minutes = useMinute();
-  const selected = useUi("day");
+  const chosen = useUi("day");
+  const selected = chosen?.chosenOn === date ? chosen.date : null;
   const clock24 = useClock24();
   return useMemo(() => todayView({ context, now: { date, minutes }, selected, clock24 }), [context, date, minutes, selected, clock24]);
 };

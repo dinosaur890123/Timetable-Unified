@@ -23,14 +23,15 @@ export const QuickAdd = ({ subjectId = null, autoFocus, onAdded, quiet }: { subj
   const date = useToday();
   const minutes = useMinute();
   const [text, setText] = useState("");
-  // Undefined follows what's typed. Anything else was chosen by hand.
+  // Undefined follows what's typed. Anything else was chosen by hand. Choosing none means the word wasn't meant that way, so it goes
+  // back into the task. Choosing a different one doesn't.
   const [subject, setSubject] = useState<string | null | undefined>(subjectId ?? undefined);
   const [due, setDue] = useState<Due | undefined>();
   const input = useRef<HTMLInputElement>(null);
 
   const parsed = useMemo(
-    () => parseTask(text, context, { date, minutes }, [...(subject !== undefined && subject !== subjectId ? (["subject"] as const) : []), ...(due ? (["due"] as const) : [])]),
-    [text, context, date, minutes, subject, subjectId, due],
+    () => parseTask(text, context, { date, minutes }, [...(subject === null ? (["subject"] as const) : []), ...(due && !due.due ? (["due"] as const) : [])]),
+    [text, context, date, minutes, subject, due],
   );
   const chosen = subject === undefined ? parsed.subject : (parsed.subject && subject === subjectId ? parsed.subject : (context.timetable?.subjects.find((s) => s.id === subject) ?? null));
   // A date on its own is tied to the lesson that day, if the subject was chosen by hand.
@@ -54,7 +55,7 @@ export const QuickAdd = ({ subjectId = null, autoFocus, onAdded, quiet }: { subj
     <form onSubmit={(e) => { e.preventDefault(); add(); }}>
       <div className="flex items-center gap-2 rounded-block border border-edge bg-raised pr-2 pl-4 transition-colors duration-150 focus-within:border-accent-ink">
         <input
-          ref={input} value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus} maxLength={200} aria-label="New task"
+          ref={input} value={text} onChange={(e) => setText(e.target.value)} data-autofocus={autoFocus || undefined} maxLength={200} aria-label="New task"
           placeholder={`Add a task, like “${example}”`} autoComplete="off" enterKeyHint="done"
           className="h-12 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-fg-3 max-md:text-base"
         />

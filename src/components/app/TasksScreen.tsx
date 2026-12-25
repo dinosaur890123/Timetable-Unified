@@ -158,7 +158,7 @@ const Tasks = () => {
   const line = (task: Task, group: TaskGroup["id"] | "done") => <Line key={task.id} task={task} group={group} editing={editing === task.id} onEdit={setEditing} onDone={onDone} />;
   return (
     <div className="wrap">
-      <PageHeader className="mb-6 max-md:mb-4" title="Tasks" subtitle={urgent ? `${urgent} due today${groups[0]?.id === "overdue" ? " or overdue" : ""}` : open.length ? `${plural(open.length, "task")} to do, nothing due today` : "Nothing due"} />
+      <PageHeader className="mb-6 max-md:mb-4" title="Tasks" subtitle={urgent ? `${urgent} due today${groups[0]?.id === "overdue" ? " or overdue" : ""}` : open.length ? `${plural(open.length, "task")} to do, nothing due today` : "Homework and things to remember"} />
       <div className="max-w-[44rem]">
         <QuickAdd quiet />
         <div className="mt-6">

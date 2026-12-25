@@ -9,8 +9,8 @@ import { useSyncExternalStore } from "react";
 type UiState = {
   palette: false | { query: string };
   subject: string | null;
-  /** The day someone's gone to on Today, or null to follow the clock. */
-  day: string | null;
+  /** The day someone's gone to on Today, and the day they did it, because it only means anything until midnight. */
+  day: { date: string; chosenOn: string } | null;
   shortcuts: boolean;
   feedback: boolean;
 };
@@ -26,6 +26,10 @@ const subscribe = (tell: () => void) => {
   return () => void listeners.delete(tell);
 };
 export const useUi = <K extends keyof UiState>(key: K): UiState[K] => useSyncExternalStore(subscribe, () => state[key], () => state[key]);
+
+/** Shows a day on Today. Showing today itself is the same as following the clock, unless they step back to it once it's over. */
+export const goToDay = (date: string, chosenOn: string) => setUi({ day: { date, chosenOn } });
+export const backToNow = () => setUi({ day: null });
 
 export const openPalette = (query = "") => setUi({ palette: { query } });
 export const openSubject = (subject: string) => setUi({ subject });

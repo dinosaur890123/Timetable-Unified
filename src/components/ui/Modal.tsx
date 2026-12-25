@@ -41,7 +41,11 @@ export const Modal = ({ open, onClose, kind, labelledBy, label, role, width, cla
     const el = ref.current;
     if (!el) return;
     if (open) {
-      if (!el.open) el.showModal();
+      if (!el.open) {
+        el.showModal();
+        // React's own autoFocus happens while the dialog's still closed, when nothing in it can be focused.
+        el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+      }
       el.style.removeProperty("--pull");
       void el.offsetHeight; // so it moves from where it starts
       el.dataset.open = "";
@@ -49,15 +53,13 @@ export const Modal = ({ open, onClose, kind, labelledBy, label, role, width, cla
       return;
     }
     if (!el.open) return;
+    // Closed straight away, so the page can be used again. It only looks as if it's still leaving (see overlay.css).
     delete el.dataset.open;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(() => {
-      el.close();
-      setThere(false);
-      announce();
-    }, reduced ? 0 : kind === "dialog" && window.innerWidth >= 768 ? 130 : 230);
+    el.close();
+    announce();
+    const timer = setTimeout(() => setThere(false), 260);
     return () => clearTimeout(timer);
-  }, [open, there, kind]);
+  }, [open, there]);
   useEffect(() => announce, []);
 
   // Pulling a sheet down. It follows the finger, and a flick or a third of the way is enough to close it.

@@ -2,7 +2,7 @@
 
 import { ArrowRight, Calendar, CircleCheckBig, CornerDownLeft, Plus, Search, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { addTask, patchPrefs, removeTask, useAppState, useBundle, useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
 import { relativeDay } from "@/lib/client/format";
@@ -15,7 +15,7 @@ import { toast } from "../ui/Toast";
 import { openQuickAdd } from "./quick-add-state";
 import { leave, PLACES } from "./Shell";
 import { SubjectDot } from "./SubjectTile";
-import { openPalette, openSubject, setUi, useUi } from "./ui-state";
+import { backToNow, goToDay, openSubject, setUi, useUi } from "./ui-state";
 
 const iconFor = (result: Result): ReactNode => {
   if (result.colour !== undefined) return <SubjectDot colour={result.colour} className="mx-1 size-2.5" />;
@@ -66,11 +66,12 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
     close();
     switch (result.kind) {
       case "page":
-        if (result.href === "/today") setUi({ day: null });
+        if (result.href === "/today") backToNow();
         return router.push(result.href);
       case "day":
       case "lesson":
-        setUi({ day: result.date === date ? null : result.date });
+        if (result.date === date) backToNow();
+        else goToDay(result.date, date);
         return router.push("/today");
       case "subject":
         return openSubject(result.subjectId);
@@ -108,7 +109,7 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
       <div className="flex items-center gap-3 border-b border-line px-4">
         <Search size={18} aria-hidden className="shrink-0 text-fg-3" />
         <input
-          autoFocus value={query} onChange={(e) => { setQuery(e.target.value); setAt(0); }} placeholder="Search, or “what’s on Thursday”"
+          data-autofocus value={query} onChange={(e) => { setQuery(e.target.value); setAt(0); }} placeholder="Search, or “what’s on Thursday”"
           role="combobox" aria-expanded aria-controls="results" aria-activedescendant={flat.length ? `result-${chosen}` : undefined} aria-label="Search" aria-autocomplete="list"
           autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
           className="h-14 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-fg-3"
@@ -142,20 +143,10 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
   );
 };
 
-/** Ctrl or Cmd K. */
+/** Ctrl or Cmd K, which the shell listens for. */
 export const Palette = () => {
   const state = useUi("palette");
   const close = () => setUi({ palette: false });
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      if (document.querySelector(".modal--palette[data-open]")) close();
-      else if (!document.querySelector("dialog[open]")) openPalette();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
   return (
     <Modal open={state !== false} onClose={close} kind="palette" label="Search">
       <Box start={state === false ? "" : state.query} close={close} />

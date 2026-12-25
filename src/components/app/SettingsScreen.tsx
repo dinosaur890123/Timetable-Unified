@@ -156,7 +156,7 @@ const DeleteAccount = ({ open, onClose }: { open: boolean; onClose: () => void }
     >
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void go(); }}>
         <p className="text-pretty text-fg-2">Your timetable, tasks and settings are deleted straight away. There’s no getting them back.</p>
-        <Field label="Type “delete” to confirm" error={error}><Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} autoFocus /></Field>
+        <Field label="Type “delete” to confirm" error={error}><Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} data-autofocus /></Field>
       </form>
     </Dialog>
   );

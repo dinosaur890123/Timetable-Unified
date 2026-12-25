@@ -3,7 +3,7 @@
 import { CalendarDays, ChevronsUpDown, CircleCheckBig, Clock, Keyboard, LogOut, MessageSquare, Moon, Search, Settings2, ShieldCheck, Sun, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { patchPrefs, useAppState } from "@/lib/client/app";
 import { signOut } from "@/lib/client/account";
 import { useMinute, useToday } from "@/lib/client/clock";
@@ -19,8 +19,9 @@ import { Kbd } from "../ui/Kbd";
 import { Menu } from "../ui/Popover";
 import { toast } from "../ui/Toast";
 import { useHotkeys } from "./hotkeys";
+import { openQuickAdd } from "./quick-add-state";
 import { SubjectDot } from "./SubjectTile";
-import { openPalette, setUi } from "./ui-state";
+import { backToNow, openPalette, setUi } from "./ui-state";
 import { useDayArc, useLiveDay } from "./use-day";
 import { useWindUp } from "./useWindUp";
 import "./shell.css";
@@ -36,9 +37,6 @@ const ADMIN: Place = { href: "/admin", label: "Admin", icon: ShieldCheck, key: "
 
 const useIsAdmin = () => useAppState().bundle?.user.role === "admin";
 const useIsMac = () => typeof navigator !== "undefined" && /Mac|iP/.test(navigator.platform);
-
-/** Going to Today always means now, even from Today itself. */
-const backToNow = () => setUi({ day: null });
 
 /** "Offline. Showing what was saved at 8:42 am." Null when all's well. */
 export const useSyncStatus = (): string | null => {
@@ -213,7 +211,21 @@ export const Shell = ({ children }: { children: ReactNode }) => {
     ...Object.fromEntries((admin ? [...PLACES, ADMIN] : PLACES).map((p) => [p.key, go(p.href)])),
     "/": () => openPalette(),
     "?": () => setUi({ shortcuts: true }),
+    n: () => openQuickAdd(),
   });
+  // A day someone's gone to is for now, not for the next time they come back to Today.
+  const path = usePathname();
+  useEffect(() => { if (path !== "/today") backToNow(); }, [path]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (document.querySelector(".modal--palette[open]")) setUi({ palette: false });
+      else if (!document.querySelector("dialog[open]")) openPalette();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   return (
     <>
       <a href="#page" className={cx("fixed top-2 left-2 z-50 -translate-y-20 rounded-control bg-fg px-4 py-2 font-medium text-ground focus:translate-y-0")}>Skip to the page</a>

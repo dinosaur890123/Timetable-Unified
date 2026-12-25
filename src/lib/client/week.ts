@@ -2,7 +2,7 @@ import { fillSlots, resolveDay, scheduleFor, type Context } from "@/lib/timetabl
 import { addDays, daysBetween, mondayOf } from "@/lib/timetable/time";
 import type { BellSchedule, Timetable, Week } from "@/lib/timetable/types";
 import { toBlocks, type Block } from "./day";
-import { dateRange, dayMonth, WEEKDAYS } from "./format";
+import { curly, dateRange, dayMonth, WEEKDAYS } from "./format";
 
 /** The two-week cycle as something to look at. Pure. */
 
@@ -13,6 +13,10 @@ export type WeekDay = {
   /** The date it next falls on, when that's known. */
   date: string | null;
   blocks: Block[];
+  /** Why that date isn't an ordinary school day: "King’s Birthday", "Early finish". */
+  note?: string;
+  /** There's no school on that date, so these are only what would have been on. */
+  off?: boolean;
 };
 
 /** Five days of one week letter. `merge` off keeps every slot apart, for editing. */
@@ -35,7 +39,7 @@ export const cycleAt = (context: Context, today: string): CycleWeek[] => {
   const { school, yearGroup } = context;
   const year = (monday: string | null) => Number((monday ?? today).slice(0, 4));
   const thisMonday = mondayOf(today);
-  const found = new Map<Week, string>();
+  const found = new Map<Week, { monday: string; first: string }>();
   for (let i = 0; i < 20 && found.size < 2; i++) {
     const monday = addDays(thisMonday, i * 7);
     for (let d = 0; d < 5; d++) {
@@ -43,7 +47,7 @@ export const cycleAt = (context: Context, today: string): CycleWeek[] => {
       if (date < today) continue;
       const day = resolveDay(context, date);
       if (day.status !== "school" || !day.week) continue;
-      if (!found.has(day.week)) found.set(day.week, monday);
+      if (!found.has(day.week)) found.set(day.week, { monday, first: date });
       break;
     }
   }
@@ -51,12 +55,19 @@ export const cycleAt = (context: Context, today: string): CycleWeek[] => {
   for (const week of ["A", "B"] as const) if (!order.includes(week)) order.push(week);
   const schedule = scheduleFor(school, yearGroup);
   return order.map((week) => {
-    const monday = found.get(week) ?? null;
+    const { monday = null, first = null } = found.get(week) ?? {};
     const timetable = context.timetable?.schoolYear === year(monday) ? context.timetable : null;
     const away = monday ? daysBetween(thisMonday, monday) / 7 : null;
     const dates = monday && dateRange(monday, addDays(monday, 4));
-    const when = away === null ? "" : away === 0 ? `This week, ${dates}` : away === 1 ? `Next week, ${dates}` : `From ${dayMonth(monday!)}`;
-    return { week, monday, when, days: daysOf(schedule, timetable, week, monday) };
+    const when = away === null ? "" : away === 0 ? `This week, ${dates}` : away === 1 ? `Next week, ${dates}` : `From ${dayMonth(first!)}`;
+    // The bells on a particular date can be different, and some dates in the week have no school at all.
+    const days = daysOf(schedule, timetable, week, monday).map((day): WeekDay => {
+      const real = day.date ? resolveDay(context, day.date) : null;
+      if (!real) return day;
+      if (real.status !== "school") return { ...day, off: true, note: real.label ? curly(real.label) : "No school" };
+      return real.altered ? { ...day, blocks: toBlocks(real.slots), note: real.label ? curly(real.label) : "Different bells" } : day;
+    });
+    return { week, monday, when, days };
   });
 };
 

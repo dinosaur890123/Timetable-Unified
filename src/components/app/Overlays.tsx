@@ -10,9 +10,8 @@ import { Kbd } from "../ui/Kbd";
 import { Dialog } from "../ui/Modal";
 import { Row } from "../ui/Page";
 import { toast } from "../ui/Toast";
-import { setHotkeys, useHotkeys, useHotkeysOn } from "./hotkeys";
+import { setHotkeys, useHotkeysOn } from "./hotkeys";
 import { Palette } from "./Palette";
-import { openQuickAdd } from "./quick-add-state";
 import { QuickAddDialog } from "./QuickAdd";
 import { SubjectSheet } from "./SubjectSheet";
 import { setUi, useUi } from "./ui-state";
@@ -69,7 +68,7 @@ const FeedbackForm = ({ onDone }: { onDone: () => void }) => {
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <Segmented label="What is it?" value={kind} onChange={setKind} options={[{ value: "problem", label: "Problem" }, { value: "idea", label: "Idea" }, { value: "other", label: "Other" }]} />
       <Field label="Message" hint={`It goes to the people who make Synchron, with your name and ${user.email}.`} error={error}>
-        <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} autoFocus className="min-h-32" placeholder={kind === "problem" ? "What happened, and what did you expect?" : ""} />
+        <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={2000} data-autofocus className="min-h-32" placeholder={kind === "problem" ? "What happened, and what did you expect?" : ""} />
       </Field>
       <div className="flex justify-end"><Button type="submit" variant="primary" busy={busy}>Send</Button></div>
     </form>
@@ -83,15 +82,12 @@ const Feedback = () => {
 };
 
 /** Everything that opens over a page. Loaded once the page is up. */
-export const Overlays = () => {
-  useHotkeys({ n: () => openQuickAdd() });
-  return (
-    <>
-      <Palette />
-      <SubjectSheet />
-      <QuickAddDialog />
-      <Shortcuts />
-      <Feedback />
-    </>
-  );
-};
+export const Overlays = () => (
+  <>
+    <Palette />
+    <SubjectSheet />
+    <QuickAddDialog />
+    <Shortcuts />
+    <Feedback />
+  </>
+);

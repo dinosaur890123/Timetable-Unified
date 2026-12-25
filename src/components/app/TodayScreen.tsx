@@ -22,7 +22,7 @@ import { DayList } from "./DayList";
 import { GapNotice } from "./GapNotice";
 import { useHotkeys } from "./hotkeys";
 import { SubjectDot } from "./SubjectTile";
-import { setUi } from "./ui-state";
+import { backToNow, goToDay } from "./ui-state";
 import { useTodayView } from "./use-day";
 import "./today.css";
 
@@ -107,18 +107,16 @@ export const TodayScreen = () => {
   const small = useMedia("(max-width: 767px)");
   const { shown, blocks, known, live, away } = view;
 
-  // A chosen day is for now, not for next time.
-  useEffect(() => () => { setUi({ day: null }); dropScrub(); }, []);
-  useEffect(() => { setUi({ day: null }); }, [today]);
+  useEffect(() => dropScrub, []);
 
   const step = (by: 1 | -1) => {
     const to = stepDay(context, shown.date, by);
     if (!to) return;
     dropScrub();
     // Stepping back onto the day it would be showing anyway is just coming back.
-    setUi({ day: to });
+    goToDay(to, today);
   };
-  const back = () => { dropScrub(); setUi({ day: null }); };
+  const back = () => { dropScrub(); backToNow(); };
   useHotkeys({ ArrowLeft: () => step(-1), ArrowRight: () => step(1), Escape: back });
 
   const slots = useMemo(() => new Set(blocks.flatMap((b) => b.ids)), [blocks]);
