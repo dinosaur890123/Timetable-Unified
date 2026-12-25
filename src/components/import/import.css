@@ -1,0 +1,182 @@
+/* Importing has the window to itself: a bar at the top, the work under it, and on phones what you do next at the bottom.
+   Widths are in em, so someone who reads in larger text gets the roomier layout sooner. */
+.import { --side: 1.25rem; --bar: 4rem; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+.import > * { flex: 1; min-width: 0; }
+@media (width >= 48em) { .import { --side: 2.5rem; --bar: 4.75rem; } }
+@media (width >= 90em) { .import { --side: 3.5rem; } }
+
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 0.75rem; min-height: calc(var(--bar) + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--side) 0; background: var(--ground); }
+@media (width >= 48em) { .bar { gap: 1rem; } }
+
+/* ---- Choosing how ---- */
+.start, .reading, .done { display: flex; flex-direction: column; min-height: 100dvh; }
+.start__body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2.5rem; padding: 0.75rem var(--side) 2.5rem; }
+.start__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 1.75rem; }
+.start__example { min-width: 0; max-width: 46rem; }
+.start__unfinished { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem 1.25rem; margin: 0.25rem var(--side) 1.25rem; padding-block: 1rem; border-block: 1px solid var(--line); }
+@media (width < 48em) { .start__actions > * { flex: 1 1 auto; max-width: 100%; height: auto; min-height: 3rem; padding-block: 0.5rem; white-space: normal; } }
+@media (width >= 64em) {
+  .start__body { grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); align-items: center; align-content: center; gap: clamp(3rem, 6vw, 7rem); padding: 1rem calc(var(--side) + 2.25rem) calc(var(--bar) + 1rem); }
+}
+
+.portal { position: relative; padding: 1px; font-size: clamp(0.5rem, 0.62vw, 0.6875rem); user-select: none; }
+.portal__page { border-radius: 1.4em; background: var(--sunken); padding: 1.6em 1.8em 1.4em; box-shadow: inset 0 0 0 1px var(--line); }
+.portal__tabs { display: flex; gap: 1em; height: 1.4em; margin-bottom: 1.9em; opacity: 0.55; }
+.portal__tabs span { width: 6.5em; border-radius: 0.5em; background: var(--wash-2); }
+.portal__tabs span:nth-child(2) { width: 9em; } .portal__tabs span:nth-child(3) { margin-left: auto; width: 2.4em; }
+.portal__week { display: grid; grid-template-columns: 1.4em repeat(5, minmax(0, 1fr)); gap: 0.5em; }
+.portal__day { text-align: center; line-height: 2.2em; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.portal__day b { font-weight: 600; color: var(--fg); }
+.portal__rail { display: grid; place-items: center; color: var(--fg-3); }
+.portal__class { display: grid; align-content: start; gap: 0.5em; min-height: clamp(4.2em, 5.2vw, 6.2em); padding: 0.85em 0.8em; border-radius: 0.5em; background: var(--fill); }
+.portal__class i { height: 0.5em; border-radius: 1em; background: var(--ink); opacity: 0.4; }
+.portal__class i:first-child { height: 0.65em; opacity: 0.85; }
+.portal__below { display: flex; gap: 1em; margin-top: 1.9em; opacity: 0.55; }
+.portal__below span { height: 0.7em; width: 22%; border-radius: 1em; background: var(--wash-2); }
+.portal__below span + span { width: 34%; }
+/* The selection starts in one corner and is dragged to the other, like the real thing. */
+.portal__select { position: absolute; inset: 3.85em 0.95em 3.15em; border-radius: 0.35em; box-shadow: 0 0 0 1.5px var(--fg); animation: select 900ms var(--ease-out) 260ms backwards; }
+.portal__select span { position: absolute; width: 0.95em; height: 0.95em; margin: -0.475em; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--ground); }
+.portal__select span:nth-child(1) { left: 0; top: 0; } .portal__select span:nth-child(2) { left: 100%; top: 0; }
+.portal__select span:nth-child(3) { left: 0; top: 100%; } .portal__select span:nth-child(4) { left: 100%; top: 100%; }
+@keyframes select { from { clip-path: inset(-1em 100% 100% -1em); } to { clip-path: inset(-1em); } }
+
+.dropping { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: color-mix(in oklab, var(--ground) 86%, transparent); pointer-events: none; animation: page-in 120ms ease; }
+.dropping::before { content: ""; position: absolute; inset: 0.75rem; border: 2px solid var(--accent); border-radius: var(--radius-sheet); }
+.dropping span { font-size: var(--text-heading); line-height: var(--text-heading--line-height); font-weight: 600; letter-spacing: -0.022em; }
+
+/* ---- Reading ---- */
+.reading__words { padding: 0.75rem var(--side) 1.75rem; }
+@media (width >= 48em) { .reading__words--busy { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; padding-bottom: 1.5rem; } }
+.reading__stage { flex: 1; min-height: 0; padding: 0 var(--side) 2rem; }
+.reading__picture { width: min(100%, var(--natural), max(18rem, (100svh - 20rem) * var(--shape))); height: auto; border-radius: 0.625rem; background: var(--sunken); }
+.reading__picture--covered { opacity: 0; }
+.reading__picture--trouble { width: min(100%, var(--natural), 34rem, max(18rem, (100svh - 24rem) * var(--shape))); }
+@media (width < 48em) { .reading__stage { padding-top: 0.5rem; } }
+.reading__example { flex: 0 1 30rem; min-width: 0; animation: page-in 240ms ease 200ms backwards; }
+.reading__stage:has(.reading__example) { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2.5rem; }
+@media (width >= 64em) { .reading__stage:has(.reading__example) { flex-wrap: nowrap; gap: 4rem; } }
+/* Over the page, and under the bars at the top and bottom of it. */
+.dots { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+
+/* ---- The week, to check or fill in ---- */
+.edit { display: flex; flex-direction: column; min-height: 100dvh; }
+.edit__letter { display: none; align-items: center; gap: 0.625rem; }
+.edit__body { flex: 1; min-height: 0; }
+.edit__main { min-width: 0; padding: 0.5rem var(--side) 1.5rem; }
+.edit--docked .bar { padding-right: 1.75rem; }
+.edit--docked .edit__body { display: grid; grid-template-columns: minmax(0, 1fr) 22.5rem; }
+.edit__side { position: sticky; top: var(--bar); height: calc(100dvh - var(--bar)); overflow-y: auto; overscroll-behavior: contain; padding: 0.625rem 1.75rem 2rem; border-left: 1px solid var(--line); scrollbar-width: thin; }
+@media (width >= 48em) { .edit__letter { display: flex; } }
+@media (width < 48em) { .edit__main { padding-top: 0.25rem; } }
+
+.week--edit { --m: clamp(0.08rem, calc((100svh - var(--bar) - 7.75rem) / var(--long)), 0.132rem); }
+.week--edit .week--one { --m: clamp(0.0905rem, calc((100svh - var(--bar) - 19rem) / var(--long)), 0.1125rem); }
+/* Room for the ring round a chosen slot, which the pager would cut off. */
+.week--edit .pager { padding-block: 0.25rem; margin-top: -0.25rem; }
+.slot { transition: background-color 150ms, color 200ms, opacity 160ms, box-shadow 150ms, scale 260ms var(--ease-spring); }
+/* A finger leaves the hover behind it, which looks like a different colour. */
+@media (hover: none) { button.slot:hover { background: var(--fill); } button.slot.week__block--empty:hover { background: none; } }
+.slot--on { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); z-index: 1; }
+.slot--moving { opacity: 0.35; }
+.slot .week__flag { box-shadow: 0 0 0 2px var(--fill, var(--ground)); }
+.week__block--empty.slot .week__flag { box-shadow: 0 0 0 2px var(--ground); }
+.slot:has(.week__flag) .week__name { padding-right: 0.875rem; }
+/* Roll call is a thin strip on top of the class after it, so it needs a line of page between them. */
+.week__block--short.slot { font-size: var(--text-micro); height: calc(var(--m) * var(--for) - 3px); border-radius: 0.375rem; }
+.week__block--short.slot .week__name { font-size: var(--text-micro); line-height: 1rem; }
+.week__block--short.slot .week__flag { top: 50%; margin-top: -0.25rem; }
+/* With a subject in hand, an empty slot shows what pressing it would do. */
+[data-brush] .week__block--empty { cursor: copy; }
+@media (hover: hover) { [data-brush] button.week__block--empty:hover { background: var(--fill); opacity: 0.75; } }
+[data-moving] .slot { cursor: pointer; }
+@media (hover: hover) { [data-moving] .slot:not(.slot--moving):hover { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--accent); z-index: 1; } }
+.ghost { position: fixed; inset: 0 auto auto 0; z-index: 40; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; min-height: 4.5rem; padding: 0.5rem 0.6875rem 0.4375rem; border-radius: 0.5625rem; background: var(--fill); color: var(--ink); font-size: var(--text-small); box-shadow: var(--float); }
+
+/* Until the dots arrive there's nothing in the grid but its edges. */
+[data-landing] .slot, [data-landing] .mini__block { opacity: 0; transition: none; }
+[data-landing] .week__times, [data-landing] .week__head, [data-landing] .mini__name, [data-landing] .week__break { animation: page-in 500ms ease 250ms backwards; }
+
+/* ---- The week in miniature ---- */
+.mini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.mini__column { position: relative; display: block; height: var(--tall, 2.75rem); }
+.mini__block { position: absolute; inset-inline: 0; border-radius: 2.5px; background: var(--solid); }
+.mini__block--empty { background: var(--wash-2); }
+.mini--card { width: 4.5rem; --tall: 2.75rem; }
+.mini--large { gap: 0.3125rem; --tall: clamp(9rem, 15vw, 13rem); }
+.mini--large .mini__block { border-radius: 0.3125rem; background: var(--fill); }
+.mini--large .mini__block--empty { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.mini--tabs { position: relative; gap: 0; margin: 0 -0.375rem 1rem; }
+.mini__tab { position: relative; display: grid; gap: 0.3125rem; padding: 0.375rem 0.375rem 0.4375rem; border-radius: var(--radius-control); }
+.mini__name { position: relative; justify-self: center; font-size: var(--text-micro); line-height: 1rem; font-weight: 500; color: var(--fg-3); }
+.mini__tab[aria-selected="true"] .mini__name { color: var(--fg); }
+.mini__flag { position: absolute; top: 0.25rem; right: -0.625rem; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--warn); }
+.mini__here { position: absolute; inset: 0 auto 0 0; width: 20%; transition: translate 260ms var(--ease-spring); }
+.mini__here > span { position: absolute; inset: 0; border-radius: var(--radius-control); background: var(--wash-2); }
+
+/* Browsers keep a space for an arrow on a box with suggestions, and cut the words off to do it. */
+.import input::-webkit-calendar-picker-indicator { display: none !important; }
+
+/* ---- Subjects ---- */
+.subject { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.5rem; padding-inline: 0.75rem; border-radius: var(--radius-control); text-align: left; }
+.subject:hover { background: var(--wash); }
+.subject--on, .subject--on:hover { background: var(--fill); color: var(--ink); }
+.subject--on span { color: inherit; }
+@media (pointer: coarse) { .subject { min-height: 2.75rem; } }
+.picked { display: flex; align-items: center; gap: 0.625rem; width: 100%; height: 2.5rem; padding-inline: 0.75rem; border-radius: var(--radius-control); border: 1px solid var(--edge); background: var(--raised); text-align: left; font-weight: 500; }
+.picked:hover { border-color: var(--fg-3); }
+@media (pointer: coarse) { .picked { height: 2.75rem; } }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.3125rem; max-width: 100%; height: 2rem; padding-inline: 0.6875rem; border-radius: 0.5rem; background: var(--fill); color: var(--ink); font-size: var(--text-small); font-weight: 500; white-space: nowrap; transition: box-shadow 150ms, background-color 150ms, scale 260ms var(--ease-spring); }
+.chip:active { scale: 0.97; }
+.chip--new { background: none; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--line); }
+.chip--new:hover { background: var(--wash); color: var(--fg); }
+.chip--on, .chip--at { box-shadow: 0 0 0 2px var(--beneath, var(--ground)), 0 0 0 3.5px var(--accent); }
+.modal .chip { --beneath: var(--raised); }
+@media (pointer: coarse) { .chip { height: 2.5rem; padding-inline: 0.875rem; } }
+
+.answer { display: inline-flex; align-items: center; gap: 0.375rem; min-width: 3.25rem; min-height: 2.25rem; padding: 0.25rem 0.875rem; justify-content: center; border-radius: var(--radius-control); background: var(--wash-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.answer:hover { background: color-mix(in oklab, var(--fg) 15%, transparent); }
+.answer--on, .answer--on:hover { background: none; box-shadow: inset 0 0 0 1.5px var(--ok); }
+@media (pointer: coarse) { .answer { min-height: 2.75rem; } }
+
+/* ---- Pictures ---- */
+.crop { position: relative; display: block; overflow: hidden; }
+.crop img { position: absolute; max-width: none; height: auto; }
+.crop-button { position: relative; display: block; width: 100%; overflow: hidden; border-radius: var(--radius-control); background: var(--sunken); cursor: zoom-in; }
+.crop-button__hint { position: absolute; right: 0.5rem; bottom: 0.5rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 0.5rem; background: var(--raised); color: var(--fg); opacity: 0; transition: opacity 150ms; }
+.crop-button:hover .crop-button__hint, .crop-button:focus-visible .crop-button__hint { opacity: 1; }
+@media (hover: none) { .crop-button__hint { opacity: 1; } }
+.explorer { position: relative; height: min(78dvh, 54rem); }
+.explorer__frame { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; background: var(--sunken); outline-offset: -3px !important; }
+.explorer__frame:active { cursor: grabbing; }
+.explorer__sheet { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; }
+.explorer__sheet img { width: 100%; height: 100%; max-width: none; user-select: none; }
+.explorer__box { position: absolute; box-shadow: 0 0 0 calc(2.5px / var(--scale, 1)) var(--accent), 0 0 0 100vmax rgb(0 0 0 / 0.32); }
+.explorer__tools, .explorer__close { position: absolute; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--float); }
+.explorer__tools { left: 50%; bottom: 1rem; translate: -50%; display: flex; gap: 0.125rem; padding: 0.25rem; }
+.explorer__close { top: 1rem; right: 1rem; }
+.modal--picture { max-height: none; }
+
+/* ---- Along the bottom, where the panel doesn't fit ---- */
+.edit__foot { position: sticky; bottom: 0; z-index: 15; background: var(--ground); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.edit__foot:not(:has(*)) { display: none; }
+.edit__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; padding: 0.75rem var(--side); }
+.tray + .edit__actions { padding-top: 0.375rem; }
+@media (width >= 48em) { .edit__actions--phone { display: none; } }
+@media (width < 48em) { .edit__actions--tablet { display: none; } }
+.edit__hand { display: flex; align-items: center; gap: 0.25rem; height: 3.5rem; margin: 0 0.625rem 0.375rem; padding: 0 0.5rem 0 0.625rem; border-radius: var(--radius-control); }
+.tray { display: flex; gap: 0.5rem; overflow-x: auto; padding: 0.75rem var(--side) 0.375rem; scrollbar-width: none; }
+.tray::-webkit-scrollbar { display: none; }
+.tray .chip { max-width: 11rem; flex-shrink: 0; }
+@media (width >= 48em) { .tray { padding-bottom: 0.75rem; flex-wrap: wrap; } }
+:root:has(.edit__foot > *) { --tabbar: calc(4.25rem + env(safe-area-inset-bottom)); }
+:root:has(.edit__foot > .tray) { --tabbar: calc(7.25rem + env(safe-area-inset-bottom)); }
+:root:has(.import):not(:has(.edit__foot > *)) { --tabbar: 0px; }
+
+/* ---- It's in ---- */
+.done__body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2.5rem; padding: 0.75rem var(--side) 2.5rem; }
+.done__weeks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1rem, 3vw, 2.5rem); max-width: 46rem; }
+@media (width >= 64em) { .done__body { grid-template-columns: minmax(22rem, 27rem) minmax(0, 1fr); align-items: center; align-content: center; gap: clamp(3rem, 6vw, 7rem); padding: 1rem calc(var(--side) + 2.25rem) calc(var(--bar) + 1rem); } }
+.done__week--new .mini__block:not(.mini__block--empty) { animation: settle 420ms var(--ease-spring) calc(80ms + var(--i) * 22ms) backwards; }
+@keyframes settle { from { opacity: 0; transform: scale(0.7); } }

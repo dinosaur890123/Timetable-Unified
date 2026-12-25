@@ -46,9 +46,9 @@ const toSignIn = () => {
   leaveFor(`/sign-in?next=${encodeURIComponent(pathname + search)}`);
 };
 
-type Options = { body?: unknown; form?: FormData; timeout?: number };
+type Options = { body?: unknown; form?: FormData; timeout?: number; signal?: AbortSignal };
 
-const request = async <T>(method: string, path: string, { body, form, timeout = 15_000 }: Options = {}): Promise<T> => {
+const request = async <T>(method: string, path: string, { body, form, timeout = 15_000, signal }: Options = {}): Promise<T> => {
   let response: Response;
   try {
     response = await send(path, {
@@ -57,7 +57,7 @@ const request = async <T>(method: string, path: string, { body, form, timeout = 
       cache: "no-store",
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
-      signal: AbortSignal.timeout(timeout),
+      signal: signal && "any" in AbortSignal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : (signal ?? AbortSignal.timeout(timeout)),
     });
   } catch {
     throw new ApiError("offline", "Can't reach Synchron. Check your connection and try again.");
@@ -80,11 +80,11 @@ export const api = {
   patchProfile: (patch: ProfilePatch) => request<{ user: User }>("PATCH", "/api/profile", { body: patch }),
   putTimetable: (timetable: Timetable) => request<{ timetable: Timetable }>("PUT", "/api/timetable", { body: { timetable } }),
   deleteTimetable: () => request<void>("DELETE", "/api/timetable"),
-  importImage: (image: Blob, week?: Week) => {
+  importImage: (image: Blob, week?: Week, signal?: AbortSignal) => {
     const form = new FormData();
     form.set("image", image);
     if (week) form.set("week", week);
-    return request<ImportResponse>("POST", "/api/import", { form, timeout: 90_000 });
+    return request<ImportResponse>("POST", "/api/import", { form, timeout: 90_000, signal });
   },
   putTask: (task: Task) => request<{ task: Task }>("PUT", `/api/tasks/${task.id}`, { body: task }),
   deleteTask: (id: string) => request<void>("DELETE", `/api/tasks/${id}`),

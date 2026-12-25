@@ -11,7 +11,7 @@ const preinstalled = "/opt/pw-browsers/chromium";
 
 export default defineConfig({
   testDir: "e2e",
-  testMatch: "app.spec.ts",
+  testMatch: ["app.spec.ts", "import.spec.ts"],
   timeout: 40_000,
   expect: { timeout: 8_000 },
   workers: 2,
