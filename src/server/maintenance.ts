@@ -39,7 +39,7 @@ export const recordVisit = (person: CurrentUser) => {
   });
 };
 
-/** How long things are kept. docs/SETUP.md and the privacy page say the same. */
+/** How long things are kept. docs/SETUP.md says the same. */
 const KEEP = { importLog: 100 * DAY, audit: 365 * DAY, unconfirmed: 30 * DAY, dailyActive: 60 };
 
 /**
