@@ -63,11 +63,23 @@ export const userSchema = z.object({
 });
 export type User = z.infer<typeof userSchema>;
 
+const pref = prefsSchema.shape;
+/** Only what was sent. `prefsSchema.partial()` fills in the defaults, so changing one preference would reset the rest. */
+const prefsPatchSchema = z
+  .object({
+    theme: pref.theme.unwrap(),
+    accent: pref.accent.unwrap(),
+    ambient: pref.ambient.unwrap(),
+    clock24: pref.clock24.unwrap(),
+    flipWeeks: pref.flipWeeks.unwrap(),
+  })
+  .partial();
+
 export const profilePatchSchema = z
   .object({
     name: z.string().trim().min(1).max(40),
     yearGroup: z.number().int().min(7).max(12),
-    prefs: prefsSchema.partial(),
+    prefs: prefsPatchSchema,
   })
   .partial();
 export type ProfilePatch = z.infer<typeof profilePatchSchema>;
