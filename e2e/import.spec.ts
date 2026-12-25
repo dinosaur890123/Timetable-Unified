@@ -193,6 +193,21 @@ test("a saved week can be changed from Settings, and leaving halfway loses nothi
   expect(timetable.lessons).toHaveLength(60);
 });
 
+test("a new week that doesn't save stays open, just as it was", async ({ page, context }) => {
+  await open(page, "fixture=only-b&by=hand&week=A");
+  await expect(title(page)).toHaveText("Fill in your week");
+  await slot(page, "11").click();
+  await page.getByRole("option", { name: "Science" }).click();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Save week A" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "didn’t save" })).toBeVisible();
+  await expect(title(page)).toHaveText("Fill in your week");
+  await expect(slot(page, "11")).toContainText("Science");
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(title(page)).toHaveText("Both weeks are in");
+});
+
 test("an unfinished week survives a refresh and Back, and can be thrown away", async ({ page }) => {
   await open(page);
   await stage(page, { draft: draftOf("B", DOUBTS) });
