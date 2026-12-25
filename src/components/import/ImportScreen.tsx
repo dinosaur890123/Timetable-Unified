@@ -139,8 +139,10 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
       setHandover(null);
       dots.stop();
       void keepPicture(ready, user.id);
-      void reader.read(ready, asked);
-      go({ step: "reading", week: asked }, stepNow() === "reading" ? "replace" : "push");
+      // The week in the address is one they asked for, unless they've come from saving or changing it.
+      const wanted = view === "start" || view === "reading" ? asked : null;
+      void reader.read(ready, wanted);
+      go({ step: "reading", week: wanted }, stepNow() === "reading" ? "replace" : "push");
     } catch (error) {
       const message = error instanceof Error && error.name === "PictureError" ? error.message : "That picture didn’t open. Try choosing it again.";
       if (view === "start") setProblem(message);

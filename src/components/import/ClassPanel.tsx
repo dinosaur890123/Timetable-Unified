@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown, Maximize2, Move, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { curly, listTime, WEEKDAYS } from "@/lib/client/format";
 import {
   addSubject, classesOf, clear, edit, editMany, flagsAt, MAX, placeOf, put, sameAs, settle, subjectOf, type Details, type Flag, type Key, type WeekDraft,
@@ -34,7 +34,7 @@ const Doubt = ({ flag, settled, week, onChoose }: { flag: Flag; settled: boolean
   const name = subjectOf(week, cell?.subjectId)?.name ?? null;
   const choices = choicesIn(flag);
   return (
-    <li className="grid gap-2.5">
+    <li className="grid grid-cols-1 gap-2.5">
       <p className="flex gap-2.5 text-pretty">
         <span aria-hidden className={cx("mt-[0.4375rem] size-2 shrink-0 rounded-full transition-colors duration-200", settled ? "bg-ok" : "bg-warn")} />
         <span className={settled ? "text-fg-3" : undefined}>{curly(flag.message)}</span>
@@ -67,6 +67,8 @@ type Props = {
   /** How many slots are still to check, this one included. */
   left: number;
   typed: string;
+  /** Came here from the last doubt, so the keyboard should be ready to answer this one. */
+  stepping: boolean;
   onOpenPicture: () => void;
   onNext: () => void;
   onDone: () => void;
@@ -76,8 +78,10 @@ type Props = {
 };
 
 /** Everything about one slot: what it looked like, what's in doubt, and what it says. Give it a `key` for each slot. */
-export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, typed, onOpenPicture, onNext, onDone, onFilled, onMove }: Props) => {
+export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, typed, stepping, onOpenPicture, onNext, onDone, onFilled, onMove }: Props) => {
   const id = useId();
+  const answer = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (stepping) answer.current?.focus({ preventScroll: true }); }, [stepping]);
   // The doubts there were when this was opened. They stay in place as they're settled, so nothing jumps under a finger.
   const [doubts] = useState(() => flagsAt(week, slotKey));
   const [was, setWas] = useState<Details | null>(null);
@@ -128,7 +132,7 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
   };
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {picture && (box || doubts.length > 0) && (
         <button type="button" onClick={onOpenPicture} aria-label={box ? "See it in your picture" : "Open your picture"} className="crop-button">
           {box ? <Crop picture={picture} box={box} shape={2.5} /> : <Whole picture={picture} />}
@@ -137,22 +141,22 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
       )}
       {doubts.length > 0 && (
         <>
-          <ul className="grid gap-4" aria-label="To check">
+          <ul className="grid grid-cols-1 gap-4" aria-label="To check">
             {doubts.map((flag) => <Doubt key={flag.field} flag={flag} settled={!now.some((f) => f.field === flag.field)} week={week} onChoose={choose} />)}
           </ul>
           <div className="flex flex-wrap gap-2">
             {open
-              ? <Button variant="primary" onClick={() => { change((w) => settle(w, slotKey)); onNext(); }}>{cell ? "That’s right" : "Leave it empty"}</Button>
-              : <Button variant="primary" onClick={onNext}>{left ? `Next, ${left} to check` : "All checked"}</Button>}
+              ? <Button ref={answer} variant="primary" onClick={() => { change((w) => settle(w, slotKey)); onNext(); }}>{cell ? "That’s right" : "Leave it empty"}</Button>
+              : <Button ref={answer} variant="primary" onClick={onNext}>{left ? `Next, ${left} to check` : "All checked"}</Button>}
             {open && left > 1 && <Button variant="ghost" onClick={onNext}>Skip</Button>}
           </div>
         </>
       )}
-      <div className={cx("grid gap-5", doubts.length > 0 && "border-t border-line pt-5")}>
+      <div className={cx("grid grid-cols-1 gap-5", doubts.length > 0 && "border-t border-line pt-5")}>
         {choosing || !subject ? (
           <SubjectChips subjects={week.subjects} value={subject?.id ?? null} onChoose={chooseSubject} typed={typed} focus={Boolean(subject) || Boolean(typed)} />
         ) : (
-          <div className="grid gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5">
             <span id={`${id}-subject`} className="text-small font-medium">Subject</span>
             <button type="button" data-subject={subject.colour} onClick={() => setChoosing(true)} aria-describedby={`${id}-subject`} className="picked press">
               <SubjectDot colour={subject.colour} className="size-2.5" />

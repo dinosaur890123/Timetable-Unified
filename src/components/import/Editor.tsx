@@ -32,7 +32,7 @@ import { SubjectBench, SubjectList, SubjectTray } from "./Subjects";
 import { useWeekDraft, type Work } from "./useWeekDraft";
 
 /** What's open beside the week. One thing at a time. */
-type Open = { kind: "class"; key: Key; typed: string } | { kind: "subject"; id: string } | { kind: "subjects" } | null;
+type Open = { kind: "class"; key: Key; typed: string; /** Got to by going from one doubt to the next. */ stepping?: boolean } | { kind: "subject"; id: string } | { kind: "subjects" } | null;
 
 type Props = {
   slot: Slot;
@@ -90,7 +90,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
   const check = () => {
     const key = nextFlag(week, schedule, open?.kind === "class" ? open.key : null);
     setBrush(null);
-    show(key ? { kind: "class", key, typed: "" } : null);
+    show(key ? { kind: "class", key, typed: "", stepping: true } : null);
   };
   /** Where the keyboard goes once what's just changed is on screen. Straight away, so the next key pressed isn't lost. */
   const focusNext = useRef<Key | null>(null);
@@ -206,9 +206,9 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
 
   const classPanel = opened && (
     <ClassPanel
-      key={opened.key} week={week} slotKey={opened.key} change={change} known={saved?.subjects ?? []} picture={picture} box={box} left={flagged.length} typed={opened.typed}
+      key={opened.key} week={week} slotKey={opened.key} change={change} known={saved?.subjects ?? []} picture={picture} box={box} left={flagged.length} typed={opened.typed} stepping={opened.stepping ?? false}
       onOpenPicture={() => setViewing(true)}
-      onNext={() => { const key = nextFlag(week.flags.some((f) => f.key === opened.key) ? { ...week, flags: week.flags.filter((f) => f.key !== opened.key) } : week, schedule, opened.key); if (key) show({ kind: "class", key, typed: "" }); else close(); }}
+      onNext={() => { const key = nextFlag(week.flags.some((f) => f.key === opened.key) ? { ...week, flags: week.flags.filter((f) => f.key !== opened.key) } : week, schedule, opened.key); if (key) show({ kind: "class", key, typed: "", stepping: true }); else close(); }}
       onDone={close}
       onFilled={() => {
         // Typing down the day: the next empty period is ready for the next subject.
@@ -218,7 +218,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
         setOpen(null);
         if (next) setWeekday(placeOf(next).weekday);
       }}
-      onMove={() => { setMoving(opened.key); if (!docked) setOpen(null); }}
+      onMove={() => { setMoving(opened.key); focusNext.current = opened.key; if (!docked) setOpen(null); }}
     />
   );
   const subjectPanel = openSubject && (
@@ -231,8 +231,9 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
   );
 
   // What a sheet says while it's still sliding away.
-  const openedTitle = useLast(opened && titleOf(opened.key, schedule)) ?? "";
-  const openedTime = useLast(opened && timeOf(opened.key, schedule, clock24)) ?? "";
+  const lastOpened = useLast(opened);
+  const openedTitle = lastOpened ? titleOf(lastOpened.key, schedule) : "";
+  const openedTime = lastOpened ? timeOf(lastOpened.key, schedule, clock24) : "";
   const subjectTitle = useLast(openSubject?.name) ?? "";
   const after = opened && nextEmpty(opened.key, slots, week);
 
@@ -337,7 +338,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
         <>
           <Sheet
             open={Boolean(opened)} onClose={close} title={openedTitle} description={openedTime}
-            footer={byHand && <>{after && <Button onClick={() => show({ kind: "class", key: after, typed: "" })}>Next empty period</Button>}<Button variant="primary" onClick={close}>Done</Button></>}
+            footer={!lastOpened?.stepping && <>{byHand && after && <Button onClick={() => show({ kind: "class", key: after, typed: "" })}>Next empty period</Button>}<Button variant="primary" onClick={close}>Done</Button></>}
           >{classPanel}</Sheet>
           <Sheet open={Boolean(openSubject)} onClose={() => setOpen(null)} title={subjectTitle} footer={<Button variant="primary" onClick={() => setOpen(null)}>{byHand && brush === openSubject?.id ? "Put it in the week" : "Done"}</Button>}>{subjectPanel}</Sheet>
           <Sheet open={open?.kind === "subjects"} onClose={() => setOpen(null)} title="Subjects" description="What you change here changes in every class."><SubjectList bare week={week} onChoose={(id) => setOpen({ kind: "subject", id })} /></Sheet>

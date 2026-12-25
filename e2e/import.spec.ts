@@ -280,6 +280,54 @@ test("saving with things to check asks once, and only once", async ({ page }) =>
   await expect(title(page)).toHaveText("Both weeks are in");
 });
 
+test("how many are left is only mentioned when it matters, and none left leads to typing", async ({ page }) => {
+  await open(page);
+  await expect(page.getByText("OpenAI reads the picture for us, and we don’t keep it.")).toBeVisible();
+  await expect(page.getByText(/left today|last screenshot/)).toBeHidden();
+  const imports = async (value: object) => {
+    await page.evaluate((v) => {
+      const db = JSON.parse(sessionStorage.getItem("synchron:fixture")!);
+      db.bundle.imports = v;
+      sessionStorage.setItem("synchron:fixture", JSON.stringify(db));
+      localStorage.clear();
+    }, value);
+    await page.reload();
+    await expect(title(page)).toBeVisible();
+  };
+  await imports({ enabled: true, remainingToday: 1 });
+  await expect(page.getByText("This is your last screenshot for today.")).toBeVisible();
+  await imports({ enabled: true, remainingToday: 0 });
+  await expect(page.getByText("That’s all your screenshots for today.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose a screenshot" })).toHaveCount(0);
+  await imports({ enabled: false, remainingToday: 5 });
+  await expect(page.getByText("Reading screenshots is switched off")).toBeVisible();
+  await page.getByRole("button", { name: "Type it in" }).click();
+  await expect(title(page)).toHaveText("Fill in your week");
+});
+
+test("checking works from the keyboard alone", async ({ page }) => {
+  await open(page);
+  await stage(page, { draft: draftOf("B", DOUBTS) });
+  await choose(page);
+  await shown(page);
+  await page.getByRole("button", { name: "Check them" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "That’s right" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Thursday, Period 3" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "That’s right" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(slot(page, "43")).toBeFocused();
+  // Move it: pick it up, go somewhere else, put it down.
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Move", exact: true }).press("Enter");
+  await expect(slot(page, "43")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(slot(page, "33")).toContainText("Textiles Technology");
+  await expect(slot(page, "43")).toContainText("PDHPE");
+});
+
 for (const [name, fail, heading, next] of [
   ["isn't a timetable", [422, "not_a_timetable", "That doesn't look like a timetable. Open the weekly view in your school's portal and take a screenshot of the whole week."], "That doesn’t look like a timetable", "Choose another picture"],
   ["can't be read", [422, "unreadable_image", "We couldn't read that one. A full, sharp screenshot from a computer works best."], "We couldn’t read that one", "Choose another picture"],

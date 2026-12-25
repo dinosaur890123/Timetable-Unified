@@ -39,7 +39,7 @@ export const SubjectPanel = ({ week, subject, change, saved, placing, onRenamed,
   };
   const type = (field: "teacher" | "room", value: string) => change((w) => editSubjectDetails(w, subject.id, { [field]: value || null }), `${subject.id}-${field}`);
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <form onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Field label="Name" error={isBlank(name) ? "It needs a name." : null}>
           <Input value={name} maxLength={MAX.name} onChange={(e) => setName(e.target.value)} onBlur={save} autoComplete="off" autoCapitalize="words" enterKeyHint="done" />
@@ -49,7 +49,7 @@ export const SubjectPanel = ({ week, subject, change, saved, placing, onRenamed,
         <Field label="Teacher"><Input value={details.teacher ?? ""} maxLength={MAX.teacher} onChange={(e) => type("teacher", e.target.value)} autoComplete="off" autoCapitalize="words" spellCheck={false} autoFocus={fresh} /></Field>
         <Field label="Room"><Input value={details.room ?? ""} maxLength={MAX.room} onChange={(e) => type("room", e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} /></Field>
       </div>
-      <div className="grid gap-1.5">
+      <div className="grid grid-cols-1 gap-1.5">
         <span className="text-small font-medium">Colour</span>
         <ColourPicker value={subject.colour} onChange={(colour) => change((w) => recolour(w, subject.id, colour))} className="-ml-1.5" />
       </div>

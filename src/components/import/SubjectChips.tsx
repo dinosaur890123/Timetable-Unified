@@ -35,7 +35,7 @@ export const SubjectChips = ({ subjects, hidden = [], value, onChoose, typed = "
   const active = text.trim() ? Math.min(at, options.length - 1) : -1;
   const choose = (name: string) => { setText(""); setAt(0); onChoose(name); };
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-1 gap-2">
       <label htmlFor={id} className={hideLabel ? "sr-only" : "text-small font-medium"}>{label}</label>
       <Input
         ref={input} id={id} value={text} maxLength={MAX.name} placeholder={placeholder ?? (subjects.length ? "Find or add a subject" : "Type a subject")} autoComplete="off" autoCapitalize="words" enterKeyHint="done" spellCheck={false}
