@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Trash2 } from "lucide-react";
-import { AnimatePresence, domMax, LazyMotion, MotionConfig } from "motion/react";
+import { AnimatePresence, domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Task } from "@/lib/api/contract";
@@ -72,16 +72,17 @@ const Line = ({ task, group, editing, onEdit, onDone }: { task: Task; group: Tas
   const done = Boolean(task.doneAt);
   const late = !done && isOverdue(context, task, { date, minutes });
   // Under "Today" the day goes without saying, so it's only the class.
-  const said = sayDue(context, { due: task.due, dueSlotId: task.dueSlotId }, date);
+  const said = sayDue(context, task, date);
   const due = said && (group === "today" || group === "tomorrow") ? (said.split(", ")[1] ?? null) : said;
   return (
-    <m.li layout="position" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={FOLD} className="task">
+    <m.li initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={FOLD} className="task">
       {editing ? (
         <div className="py-2"><Editor task={task} onClose={() => onEdit(null)} /></div>
       ) : (
         <div className="task__row">
           <Checkbox round checked={done} onChange={(on) => onDone(task, on)} label={`Done: ${task.title}`} className="mt-3.25" />
-          <button type="button" onClick={() => onEdit(task.id)} className="task__open" aria-label={`Edit ${task.title}`}>
+          <button type="button" onClick={() => onEdit(task.id)} className="task__open">
+            <span className="sr-only">Edit </span>
             <span className="task__text">
               <span className={cx("task__title", done && "task__title--done")}><span>{task.title}</span></span>
               {task.notes && <span className="task__notes">{task.notes}</span>}
@@ -114,9 +115,9 @@ const AllDone = ({ lit }: { lit: boolean }) => (
   </EmptyState>
 );
 
-/** The only page that needs motion's layout animations, so the only one that loads them. */
+/** The only page that needs motion, so the only one that loads it. */
 export const TasksScreen = () => (
-  <LazyMotion features={domMax} strict>
+  <LazyMotion features={domAnimation} strict>
     <MotionConfig reducedMotion="user"><Tasks /></MotionConfig>
   </LazyMotion>
 );
@@ -164,7 +165,7 @@ const Tasks = () => {
         <div className="mt-6">
           <AnimatePresence initial={false}>
             {groups.map((group) => (
-              <m.section key={group.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FOLD} className="mb-7">
+              <m.section key={group.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={FOLD} className="mb-7">
                 <h2 className={cx("mb-1 text-small font-medium", group.id === "overdue" ? "text-danger" : "text-fg-3")}>{group.title}</h2>
                 <ul><AnimatePresence initial={false}>{group.tasks.map((t) => line(t, group.id))}</AnimatePresence></ul>
               </m.section>
@@ -172,7 +173,7 @@ const Tasks = () => {
           </AnimatePresence>
           {!groups.length && <AllDone lit={finished} />}
           {done.length > 0 && (
-            <m.section layout="position" transition={FOLD}>
+            <m.section transition={FOLD}>
               <button type="button" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} aria-controls={doneId} className="press -ml-1.5 flex h-10 items-center gap-1.5 rounded-lg px-1.5 text-small font-medium text-fg-3 hover:text-fg">
                 <ChevronRight size={15} aria-hidden className={cx("transition-transform duration-200", showDone && "rotate-90")} />
                 {done.length} done

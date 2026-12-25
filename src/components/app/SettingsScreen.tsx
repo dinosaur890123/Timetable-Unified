@@ -12,7 +12,7 @@ import { leaveFor } from "@/lib/client/navigate";
 import { cycleAt } from "@/lib/client/week";
 import type { Prefs } from "@/lib/api/contract";
 import { schoolYearFor } from "@/lib/timetable/engine";
-import { WEEKS, type Week } from "@/lib/timetable/types";
+import type { Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { Segmented, Switch } from "../ui/Choices";
 import { confirm } from "../ui/Confirm";
@@ -21,6 +21,7 @@ import { Field, Input } from "../ui/Field";
 import { Dialog } from "../ui/Modal";
 import { PageHeader, Row, Section } from "../ui/Page";
 import { toast } from "../ui/Toast";
+import { TOUCH_ONLY, useMedia } from "../ui/useMedia";
 import { useInstall } from "./install";
 import { leave } from "./Shell";
 import { setUi } from "./ui-state";
@@ -94,7 +95,7 @@ const TimetableSettings = () => {
   };
   return (
     <Section title="Timetable" description={timetable && !current ? `The one you have is for ${timetable.schoolYear}, so it isn’t shown.` : `For ${year}`}>
-      {WEEKS.map((week) => <WeekRow key={week} week={week} current={current} />)}
+      {(["A", "B"] as const).map((week) => <WeekRow key={week} week={week} current={current} />)}
       {now.monday && (
         <Row
           label="Swap weeks A and B"
@@ -201,6 +202,7 @@ const Account = () => {
 
 const Help = () => {
   const { how, ask } = useInstall();
+  const touch = useMedia(TOUCH_ONLY);
   return (
     <Section title="Help">
       <Row label="Something wrong or missing?" hint="Bells and term dates are kept up to date by hand, so say if they’re off.">
@@ -211,7 +213,7 @@ const Help = () => {
           {how === "ask" && <Button size="sm" onClick={ask}>Install</Button>}
         </Row>
       )}
-      <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => setUi({ shortcuts: true })}>Show</Button></Row>
+      {!touch && <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => setUi({ shortcuts: true })}>Show</Button></Row>}
       <Row label="Privacy" hint="What’s kept, and why."><Link href="/privacy" className="hit font-medium text-accent-ink underline-offset-4 hover:underline">Read it</Link></Row>
     </Section>
   );

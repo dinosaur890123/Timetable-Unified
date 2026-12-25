@@ -35,7 +35,7 @@ export type AppState = {
 export const STORE_KEY = "synchron:1";
 export const LOADING: AppState = { status: "loading", bundle: null, offline: false, waiting: 0, syncedAt: null, message: null };
 
-const RETRY = [4_000, 15_000, 45_000, 120_000];
+const RETRY = [4_000, 15_000, 45_000, 120_000, 600_000];
 
 export const applyOps = (base: Bundle, ops: Op[]): Bundle =>
   ops.reduce<Bundle>((bundle, op) => {

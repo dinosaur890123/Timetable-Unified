@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useBundle, useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
 import { cycleAt, spanOf, type CycleWeek } from "@/lib/client/week";
+import { tasksOn } from "@/lib/client/tasks";
 import { nextSchoolDay } from "@/lib/timetable/engine";
 import type { Week } from "@/lib/timetable/types";
 import { Segmented } from "../ui/Choices";
@@ -76,9 +77,8 @@ const Pager = ({ cycle, week, onWeek, known, ...rest }: { cycle: CycleWeek[]; we
                 document.getElementById(`day-tab-${to % 5}`)?.focus();
               }}
               className={cx("pager__tab", chosen && "text-fg", today && "pager__tab--today")}
-              aria-label={day.name}
             >
-              <span>{day.name.slice(0, 3)}</span>
+              <span aria-hidden>{day.name.slice(0, 3)}</span><span className="sr-only">{day.name}</span>
               {day.date && <span className="pager__date">{Number(day.date.slice(8))}</span>}
             </button>
           );
@@ -111,9 +111,10 @@ export const WeekScreen = () => {
 
   const due = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const t of tasks) if (!t.doneAt && t.due && t.dueSlotId) counts.set(t.due + t.dueSlotId, (counts.get(t.due + t.dueSlotId) ?? 0) + 1);
+    const open = tasks.filter((t) => !t.doneAt);
+    for (const { date: on, blocks } of cycle.flatMap((w) => w.days)) if (on) for (const [slot, list] of tasksOn(open, on, blocks).bySlot) counts.set(on + slot, list.length);
     return counts;
-  }, [tasks]);
+  }, [tasks, cycle]);
 
   const { timetable } = context;
   const year = Number((shown.monday ?? date).slice(0, 4));

@@ -14,6 +14,8 @@
 .day__room--long { font-size: var(--text-small); line-height: 1.125rem; letter-spacing: 0; max-width: 6rem; }
 
 .day__row[data-state="done"] { color: var(--fg-3); }
+/* The class is over but the homework isn't. */
+.day__row[data-state="done"] .day__tasks { color: var(--fg); }
 .day__row[data-state="now"] { color: var(--ink, var(--fg)); }
 .day__row[data-state="now"] :is(.day__time, .day__teacher) { color: inherit; }
 .day__row[data-state="now"] .day__time { font-weight: 500; }

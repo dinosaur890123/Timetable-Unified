@@ -100,9 +100,10 @@ const Account = () => {
         { label: "Sign out", icon: <LogOut size={16} />, apart: true, onSelect: () => void leave(waiting) },
       ]}
       trigger={(props) => (
-        <button {...props} type="button" aria-label={`${user.name}, your account`} className="press m-3 mt-0 flex h-13 items-center gap-3 rounded-control px-2 text-left hover:bg-wash max-lg:justify-center aria-expanded:bg-wash">
+        <button {...props} type="button" className="press m-3 mt-0 flex h-13 items-center gap-3 rounded-control px-2 text-left hover:bg-wash max-lg:justify-center aria-expanded:bg-wash">
           <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-wash-2 text-small font-semibold">{initial}</span>
-          <span className="min-w-0 flex-1 max-lg:hidden">
+          <span className="min-w-0 flex-1 max-lg:sr-only">
+            <span className="sr-only">Your account: </span>
             <span className="block truncate font-medium">{user.name}</span>
             <span className="block text-small text-fg-3">{user.role === "admin" ? "Admin" : user.yearGroup ? `Year ${user.yearGroup}` : ""}</span>
           </span>

@@ -7,6 +7,8 @@
  *   copy is thrown away. If anything's missing from the copy it goes to the network, so an old version can't trap anyone.
  * - It never touches /api, signing in, admin, the landing page, or anything that isn't a GET.
  *
+ * Opening the app again costs two requests: the bundle, and a look at whether this file has changed.
+ *
  * The pages it keeps hold nothing about anyone: they're the same empty shell for every student, filled in from localStorage.
  */
 
@@ -54,25 +56,11 @@ self.addEventListener("message", (event) => {
 
 const cacheFirst = async (request, key) => {
   const cache = await caches.open(CACHE);
-  const kept = await cache.match(key);
+  const kept = await cache.match(key, { ignoreVary: true });
   if (kept) return kept;
   const response = await fetch(request);
   if (good(response)) await cache.put(key, response.clone());
   return response;
-};
-
-/** For the bits of pages the router fetches as you move around. Fresh if there's a connection, the last one if not. */
-const networkFirst = async (request) => {
-  const cache = await caches.open(CACHE);
-  try {
-    const response = await fetch(request);
-    if (good(response)) await cache.put(request.url, response.clone());
-    return response;
-  } catch (error) {
-    const kept = await cache.match(request.url);
-    if (kept) return kept;
-    throw error;
-  }
 };
 
 self.addEventListener("fetch", (event) => {
@@ -83,6 +71,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/static/")) return event.respondWith(cacheFirst(request, url.pathname));
   if (!PAGES.includes(url.pathname)) return;
   if (request.mode === "navigate") return event.respondWith(cacheFirst(request, url.pathname));
-  if (url.searchParams.has("_rsc")) event.respondWith(networkFirst(request));
+  // The bits of pages the router fetches as you move around. They're as fixed as the pages, and the address says exactly which bit.
+  if (url.searchParams.has("_rsc")) event.respondWith(cacheFirst(request, request.url));
 });
 `;
