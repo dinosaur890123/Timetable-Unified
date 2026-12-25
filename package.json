@@ -10,10 +10,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "e2e:app": "playwright test -c playwright.app.config.ts"
+    "e2e:app": "playwright test -c playwright.app.config.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "try-import": "tsx --conditions=react-server scripts/try-import.ts"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/functions": "^4.0.8",
     "better-auth": "^1.7.32",
     "drizzle-orm": "^0.45.4",
     "geist": "^1.10.0",
@@ -27,6 +30,7 @@
     "react-dom": "19.3.1",
     "resend": "^6.51.2",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -41,6 +45,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

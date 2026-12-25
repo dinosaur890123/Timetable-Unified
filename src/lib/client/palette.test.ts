@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { HUES } from "@/server/import/colours";
 import { freeColour, nearestColour, SUBJECT_PALETTE } from "./palette";
 
 type Rgb = [number, number, number];
@@ -52,6 +53,10 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
       for (const name of ["fill", "ink", "solid"] as const) expect(rule).toContain(`--${name}: var(--if-light, ${colour.light[name]}) var(--if-dark, ${colour.dark[name]})`);
     });
   });
+});
+
+it("has the same hues as the screenshot reader", () => {
+  expect(HUES).toEqual(SUBJECT_PALETTE.map((c) => (c.name === "Stone" ? null : c.hue)));
 });
 
 describe("choosing a colour", () => {
