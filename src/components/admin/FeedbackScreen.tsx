@@ -49,7 +49,7 @@ const Message = ({ item, clock24 }: { item: AdminFeedback; clock24: boolean }) =
     <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <p className="min-w-0 text-small text-fg-2 [overflow-wrap:anywhere]">{item.userName ?? "Someone who’s since left"}{item.userEmail && <span className="text-fg-3"> {item.userEmail}</span>}</p>
       <div className="ml-auto flex gap-2">
-        {item.userEmail && <Button size="sm" variant="ghost" icon={<Mail size={15} />} onClick={() => { window.location.href = replyTo(item); }}>Reply</Button>}
+        {item.userEmail && <Button size="sm" variant="ghost" icon={<Mail size={15} />} href={replyTo(item)}>Reply</Button>}
         {item.status === "open"
           ? <Button size="sm" icon={<Check size={15} />} onClick={() => void mark(item, "done")}>Done</Button>
           : <Button size="sm" icon={<RotateCcw size={14} />} onClick={() => void mark(item, "open")}>Put back</Button>}

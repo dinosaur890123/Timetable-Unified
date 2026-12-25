@@ -226,7 +226,7 @@ export const AnnouncementsScreen = () => {
   return (
     <>
       <PageHeader
-        className="mb-7 max-md:mb-5" title="Announcements" subtitle="They go at the top of everyone’s Today"
+        className="mb-7 flex-wrap max-md:mb-5" title="Announcements" subtitle="At the top of everyone’s Today"
         actions={list.data && list.data.length > 0 && <Button variant="primary" icon={<Plus size={16} />} onClick={() => setWriting({ item: null })}><span>New<span className="max-sm:hidden"> announcement</span></span></Button>}
       />
       <Loaded parts={[list]} retry={() => void announcements.refresh()} skeleton={<div className="grid max-w-[46rem] gap-3"><Skeleton className="h-6 w-32" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}>

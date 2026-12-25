@@ -20,8 +20,8 @@ import { Fortnight } from "./Fortnight";
 import { Loaded } from "./Loaded";
 
 const MatterRow = ({ matter: { tone, text, action } }: { matter: Matter }) => (
-  <li className="flex items-center gap-4 border-b border-line py-3.5 first:border-t sm:gap-6">
-    <p className="flex min-w-0 flex-1 gap-3 text-pretty">
+  <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3.5 first:border-t sm:gap-x-6">
+    <p className="flex min-w-0 flex-[1_1_11rem] gap-3 text-pretty">
       <span aria-hidden className={cx("mt-[0.4375rem] size-2 shrink-0 rounded-full", { danger: "bg-danger", warn: "bg-warn", info: "bg-accent" }[tone])} />
       <span className="min-w-0">{tone === "danger" && <span className="sr-only">Urgent: </span>}{text}</span>
     </p>
@@ -36,14 +36,12 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-const Spending = ({ spend, cap }: { spend: number; cap: number }) => {
+/** The same amount as a line, for the row above it. */
+const Meter = ({ spend, cap }: { spend: number; cap: number }) => {
   const part = cap ? Math.min(1, spend / cap) : 1;
   return (
-    <div className="py-3">
-      <div className="flex items-baseline justify-between gap-6"><dt className="text-fg-2">Spent this month</dt><dd className="font-medium tabular-nums">{dollars(spend)} <span className="font-normal text-fg-3">of {dollars(cap)}</span></dd></div>
-      <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-wash-2">
-        <div className={cx("h-full rounded-full", part >= 1 ? "bg-danger" : part >= 0.75 ? "bg-warn" : "bg-fg-2")} style={{ width: `${part * 100}%` }} />
-      </div>
+    <div aria-hidden className="h-1 overflow-hidden rounded-full bg-wash-2">
+      <div className={cx("h-full rounded-full", part >= 1 ? "bg-danger" : part >= 0.75 ? "bg-warn" : "bg-fg-2")} style={{ width: `${part * 100}%` }} />
     </div>
   );
 };
@@ -64,16 +62,16 @@ const GettingReady = ({ steps }: { steps: Step[] }) => {
     <section aria-label="Before you share it" className="max-w-[40rem]">
       <ul>
         {steps.map(({ done, text, href, action }) => (
-          <li key={text} className="flex items-center gap-4 border-b border-line py-3.5 first:border-t sm:gap-6">
-            <p className={cx("flex min-w-0 flex-1 gap-3 text-pretty", done && "text-fg-2")}>
+          <li key={text} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line py-3.5 first:border-t sm:gap-x-6">
+            <p className={cx("flex min-w-0 flex-[1_1_11rem] gap-3 text-pretty", done && "text-fg-2")}>
               <span aria-hidden className={cx("mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border-[1.5px]", done ? "border-ok text-ok" : "border-edge")}>{done && <Check size={11} strokeWidth={3} />}</span>
               <span className="min-w-0"><span className="sr-only">{done ? "Done: " : "To do: "}</span>{text}</span>
             </p>
             {href && action && <Button size="sm" variant={done ? "ghost" : "secondary"} href={href}>{action}</Button>}
           </li>
         ))}
-        <li className="flex items-center gap-4 py-3.5 sm:gap-6">
-          <p className="flex min-w-0 flex-1 gap-3 text-pretty">
+        <li className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5 sm:gap-x-6">
+          <p className="flex min-w-0 flex-[1_1_11rem] gap-3 text-pretty">
             <span aria-hidden className="mt-0.5 size-4.5 shrink-0 rounded-full border-[1.5px] border-edge" />
             <span className="sr-only">To do: </span>
             Share the link. This page fills in as people join.
@@ -137,8 +135,9 @@ const Contents = () => {
             <Fact label="With a timetable">{users.withTimetable}</Fact>
             <Fact label="Joined this week">{users.newThisWeek}</Fact>
             <Fact label="Imports this month">{spending.thisMonth}{spending.failedThisMonth > 0 && <span className="font-normal text-fg-3">, {spending.failedThisMonth} failed</span>}</Fact>
-            <Spending spend={spending.spendCents} cap={spending.capCents} />
+            <Fact label="Spent this month">{dollars(spending.spendCents)} <span className="font-normal text-fg-3">of {dollars(spending.capCents)}</span></Fact>
           </dl>
+          <Meter spend={spending.spendCents} cap={spending.capCents} />
         </section>
       </div>
     </>

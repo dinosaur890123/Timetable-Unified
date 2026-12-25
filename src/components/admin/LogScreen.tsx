@@ -35,9 +35,9 @@ const Contents = () => {
             {entries.map(({ entry, minutes }) => {
               const { text, lines } = sentenceFor(entry, email);
               return (
-                <li key={entry.id} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-4 border-b border-line py-3 last:border-0">
-                  <span className="text-fg-3 tabular-nums">{sayTime(minutes, clock24)}</span>
-                  <div className="min-w-0 text-pretty [overflow-wrap:anywhere]">
+                <li key={entry.id} className="flex flex-wrap gap-x-4 border-b border-line py-3 last:border-0">
+                  <span className="w-19 shrink-0 text-fg-3 tabular-nums">{sayTime(minutes, clock24)}</span>
+                  <div className="min-w-0 flex-[1_1_11rem] text-pretty [overflow-wrap:anywhere]">
                     <p>{text}</p>
                     {lines.length > 0 && <ul className="mt-1 grid gap-0.5 text-small text-fg-2">{lines.map((line, i) => <li key={i}>{line}</li>)}</ul>}
                   </div>

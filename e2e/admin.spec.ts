@@ -296,6 +296,7 @@ test("an announcement reaches a student, who can put it away", async ({ admin, s
 test("feedback gets dealt with, and the switches work", async ({ admin }) => {
   await admin.goto("/admin/feedback");
   const first = admin.getByRole("listitem").filter({ hasText: "canteen" });
+  await expect(first.getByRole("link", { name: "Reply" })).toHaveAttribute("href", /^mailto:student@example\.com\?subject=.*canteen/);
   await first.getByRole("button", { name: "Done" }).click();
   await expect(first).toHaveCount(0);
   await admin.getByRole("button", { name: "Undo" }).click();

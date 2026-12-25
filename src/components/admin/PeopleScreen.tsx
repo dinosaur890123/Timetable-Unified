@@ -37,7 +37,7 @@ export const Standing = ({ user }: { user: AdminUser }) => (
   </>
 );
 
-const COLUMNS = "md:grid-cols-[minmax(0,1fr)_4.5rem_6rem_6rem_10.5rem]";
+const COLUMNS = "md:grid-cols-[minmax(0,1fr)_6rem_10.5rem] lg:grid-cols-[minmax(0,1fr)_4.5rem_6rem_6rem_10.5rem]";
 
 const Person = ({ user, me, clock24, onOpen }: { user: AdminUser; me: boolean; clock24: boolean; onOpen: () => void }) => (
   <li className="border-b border-line">
@@ -52,9 +52,9 @@ const Person = ({ user, me, clock24, onOpen }: { user: AdminUser; me: boolean; c
         </span>
         <span className="block truncate text-small text-fg-3">{user.email}</span>
       </span>
-      <span className="text-fg-2 max-md:hidden">{user.yearGroup ? `Year ${user.yearGroup}` : <span className="text-fg-3">None</span>}</span>
+      <span className="text-fg-2 max-lg:hidden">{user.yearGroup ? `Year ${user.yearGroup}` : <span className="text-fg-3">None</span>}</span>
       <span className="text-fg-2 max-md:hidden">{user.hasTimetable ? "Added" : <span className="text-fg-3">None</span>}</span>
-      <span className="text-fg-2 max-md:hidden">{shortDate(sydneyTime(new Date(user.createdAt)).date)}</span>
+      <span className="text-fg-2 max-lg:hidden">{shortDate(sydneyTime(new Date(user.createdAt)).date)}</span>
       <span className="text-fg-2 max-md:text-right max-md:text-small max-md:text-fg-3">
         <span className="sr-only">Last here: </span>{user.lastActiveAt ? <span className="max-sm:hidden">{ago(user.lastActiveAt, nowMs(), clock24)}</span> : <span className="text-fg-3 max-sm:hidden">Never</span>}
         <span className="sm:hidden">{user.lastActiveAt ? shortDate(sydneyTime(new Date(user.lastActiveAt)).date) : "Never"}</span>
@@ -165,7 +165,7 @@ export const PeopleScreen = () => {
           ) : (
             <>
               <div aria-hidden className={cx("grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-b border-line pb-2 text-small font-medium text-fg-3", COLUMNS)}>
-                <span>Name</span><span className="max-md:hidden">Year</span><span className="max-md:hidden">Timetable</span><span className="max-md:hidden">Joined</span><span>Last here</span>
+                <span>Name</span><span className="max-lg:hidden">Year</span><span className="max-md:hidden">Timetable</span><span className="max-lg:hidden">Joined</span><span>Last here</span>
               </div>
               <ul aria-label="People">{found.users.map((user) => <Person key={user.id} user={user} me={user.id === me.id} clock24={clock24} onOpen={() => setChosen(user)} />)}</ul>
               {found.total > 30 && (

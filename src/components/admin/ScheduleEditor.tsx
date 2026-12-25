@@ -111,7 +111,8 @@ const Editor = ({ schedule, school, saved, usage }: { schedule: BellSchedule; sc
   const [on, setOn] = useState<number | null>(null);
   const [copying, setCopying] = useState(false);
   const list = useRef<HTMLOListElement>(null);
-  const wanted = useRef<number | null>(null);
+  /** Where the keyboard should be once the rows have changed: a new row’s name, or the menu of one that’s moved. */
+  const wanted = useRef<string | null>(null);
   const { slots } = schedule;
   const old = saved.schedules.find((s) => s.id === schedule.id);
   const changed = old ? JSON.stringify(old) !== JSON.stringify(schedule) : true;
@@ -124,14 +125,13 @@ const Editor = ({ schedule, school, saved, usage }: { schedule: BellSchedule; sc
   const edit = (patch: Partial<BellSchedule>) => editSchool((s) => ({ ...s, schedules: s.schedules.map((b) => (b.id === schedule.id ? { ...b, ...patch } : b)) }));
   const setSlots = (next: BellSlot[]) => edit({ slots: next });
   const change = (i: number, patch: Partial<BellSlot>) => setSlots(slots.map((s, at) => (at === i ? { ...s, ...patch } : s)));
-  const add = (after: number) => { wanted.current = after + 1; setSlots(addAfter(slots, after)); };
-  // Straight to the name of a row that's just been added.
+  const add = (after: number) => { wanted.current = `[data-slot-name="${after + 1}"]`; setSlots(addAfter(slots, after)); };
   useEffect(() => {
     if (wanted.current === null) return;
-    const box = list.current?.querySelector<HTMLInputElement>(`[data-slot-name="${wanted.current}"]`);
+    const next = list.current?.querySelector<HTMLElement>(wanted.current);
     wanted.current = null;
-    box?.focus();
-    box?.select();
+    next?.focus();
+    if (next instanceof HTMLInputElement) next.select();
   }, [slots]);
 
   const remove = async () => {
@@ -196,7 +196,7 @@ const Editor = ({ schedule, school, saved, usage }: { schedule: BellSchedule; sc
                 onChange={(patch) => change(i, patch)}
                 onFix={(p) => setSlots(p.sort ? sortSlots(slots) : pushFrom(slots, i, p.push ?? 0))}
                 onAdd={() => add(i)}
-                onMove={(by) => setSlots(swapWithNext(slots, by === 1 ? i : i - 1))}
+                onMove={(by) => { wanted.current = `li:nth-child(${i + by + 1}) .slots__menu`; setSlots(swapWithNext(slots, by === 1 ? i : i - 1)); }}
                 onRemove={() => setSlots(slots.filter((_, at) => at !== i))}
                 onFocus={() => setOn(i)}
               />
