@@ -1,0 +1,101 @@
+/* Anything that floats. Dialogs are the browser's own, so focus, Escape and what's behind them are handled properly. */
+
+/* The page doesn't move when a dialog stops it scrolling, and the strip the scrollbar leaves behind dims with everything else. */
+html { scrollbar-gutter: stable; transition: background-color 180ms ease; }
+html:has(dialog[open][data-modal]) { overflow: hidden; }
+html:has(dialog[data-open]) { background: var(--scrimmed); }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  color: var(--fg);
+  background: var(--raised);
+  box-shadow: var(--float);
+  overflow: hidden;
+  outline: none;
+  z-index: 50;
+  /* The last two keep a closed dialog on screen, and on top, until it has finished leaving. */
+  transition: opacity 120ms ease, transform 120ms ease, display 120ms allow-discrete, overlay 120ms allow-discrete;
+}
+.modal:not([open]) { pointer-events: none; }
+.modal[data-open] { transition: opacity 180ms ease, transform 180ms var(--ease-out); }
+.modal::backdrop { background: var(--scrim); opacity: 0; transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete; }
+.modal[data-open]::backdrop { opacity: 1; }
+
+.modal--dialog { width: min(100% - 2rem, var(--modal-width, 27rem)); height: fit-content; max-height: min(44rem, 100dvh - 3rem); border-radius: var(--radius-sheet); opacity: 0; transform: translateY(6px) scale(0.98); }
+.modal--palette { width: min(100% - 1.5rem, 36rem); height: fit-content; max-height: min(30rem, 100dvh - 6rem); margin-top: min(14vh, 8rem); border-radius: var(--radius-sheet); opacity: 0; transform: translateY(-6px) scale(0.98); }
+.modal--dialog[data-open], .modal--palette[data-open] { opacity: 1; transform: none; }
+
+/* A sheet: from the right where there's room, and from the bottom on a phone, where it can be pulled down. */
+.modal--sheet { inset: 0.5rem 0.5rem 0.5rem auto; margin: 0; width: min(26.5rem, 100% - 4rem); height: auto; border-radius: var(--radius-sheet); transform: translateX(calc(100% + 1rem)); transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), display 220ms allow-discrete, overlay 220ms allow-discrete; }
+.modal--sheet[data-open] { transform: none; transition: transform 320ms var(--ease-out); }
+.modal__grip { display: none; }
+
+@media (max-width: 767px) {
+  .modal--sheet, .modal--dialog {
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    height: fit-content;
+    max-height: calc(100dvh - 2.5rem);
+    border-radius: 1.375rem 1.375rem 0 0;
+    opacity: 1;
+    transform: translateY(calc(100% + 1rem));
+    transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), display 220ms allow-discrete, overlay 220ms allow-discrete;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .modal--sheet[data-open], .modal--dialog[data-open] { transform: translateY(var(--pull, 0px)); transition: transform 320ms var(--ease-out); }
+  .modal[data-pulling] { transition: none; }
+  .modal__grip { display: block; position: absolute; inset: 0 0 auto; height: 2.25rem; touch-action: none; cursor: grab; z-index: 1; }
+  .modal__grip::before { content: ""; position: absolute; top: 0.5rem; left: 50%; width: 2.25rem; height: 0.25rem; margin-left: -1.125rem; border-radius: 1rem; background: var(--edge); opacity: 0.6; }
+  .modal--palette { margin-top: 0.75rem; max-height: calc(100dvh - 1.5rem); }
+}
+
+.pop {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  z-index: 65;
+  color: var(--fg);
+  background: var(--raised);
+  box-shadow: var(--float);
+  border-radius: var(--radius-block);
+  overflow: auto;
+  max-height: min(26rem, 100dvh - 1rem);
+  max-width: calc(100vw - 1rem);
+  animation: pop-in 160ms var(--ease-out);
+  transform-origin: var(--from, top left);
+}
+@keyframes pop-in { from { opacity: 0; transform: translateY(var(--rise, -6px)) scale(0.98); } }
+
+.tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: 0;
+  border: 0;
+  z-index: 80;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3125rem 0.5625rem;
+  border-radius: 0.5rem;
+  font-size: var(--text-small);
+  line-height: 1.125rem;
+  white-space: nowrap;
+  color: var(--ground);
+  background: var(--fg);
+  animation: tip-in 120ms ease;
+}
+@keyframes tip-in { from { opacity: 0; } }
+
+.toasts { position: fixed; inset: auto 0 calc(var(--tabbar, 0px) + 1rem); z-index: 60; display: grid; justify-items: center; gap: 0.5rem; padding-inline: 1rem; pointer-events: none; }
+.toast { pointer-events: auto; animation: toast-in 280ms var(--ease-out); transition: opacity 140ms ease, transform 140ms ease; }
+.toast[data-leaving] { opacity: 0; transform: translateY(6px); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }

@@ -12,7 +12,8 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
-    "try-import": "tsx --conditions=react-server scripts/try-import.ts"
+    "try-import": "tsx --conditions=react-server scripts/try-import.ts",
+    "e2e:app": "playwright test -c playwright.app.config.ts"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.8",

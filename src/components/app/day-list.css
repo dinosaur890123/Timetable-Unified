@@ -1,0 +1,41 @@
+.day { --time: 3.25rem; }
+.day__row { position: relative; display: grid; grid-template-columns: var(--time) auto minmax(0, 1fr) auto; align-items: center; column-gap: 0.875rem; min-height: 3.75rem; padding: 0.625rem 0.875rem; margin-inline: -0.875rem; border-radius: var(--radius-block); isolation: isolate; transition: color 200ms; }
+.day__time { font-size: var(--text-small); font-variant-numeric: tabular-nums; color: var(--fg-3); }
+.day__name { min-width: 0; }
+.day__tasks { grid-column: 3 / -1; padding-top: 0.25rem; }
+.day__open { display: block; max-width: 100%; text-align: left; font-size: var(--text-lead); line-height: 1.375rem; letter-spacing: -0.012em; font-weight: 500; overflow-wrap: anywhere; outline: none; }
+/* The whole row opens the subject, without the row being one long button to a screen reader. */
+.day__open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; transition: background-color 150ms; z-index: -1; }
+.day__row:hover .day__open::after { background: var(--wash); }
+.day__row[data-state="now"]:hover .day__open::after { background: none; }
+.day__open:focus-visible::after { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.day__teacher { display: block; font-size: var(--text-small); line-height: 1.125rem; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day__room { font-size: var(--text-lead); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.012em; text-align: right; max-width: 8rem; overflow-wrap: anywhere; }
+.day__room--long { font-size: var(--text-small); line-height: 1.125rem; letter-spacing: 0; max-width: 6rem; }
+
+.day__row[data-state="done"] { color: var(--fg-3); }
+.day__row[data-state="now"] { color: var(--ink, var(--fg)); }
+.day__row[data-state="now"] :is(.day__time, .day__teacher) { color: inherit; }
+.day__row[data-state="now"] .day__time { font-weight: 500; }
+
+/* The live class is the one filled row. The fill deepens from the left as the class goes. */
+.day__fill { position: absolute; inset: 0; z-index: -2; border-radius: inherit; overflow: hidden; background: color-mix(in oklab, var(--fill) 62%, var(--ground)); animation: day-fill-in 260ms var(--ease-out); }
+.day__fill::after { content: ""; position: absolute; inset: 0; background: var(--fill); transform: scaleX(var(--progress)); transform-origin: left; transition: transform 1s linear; }
+.day__fill--plain { --fill: var(--wash-2); }
+@keyframes day-fill-in { from { opacity: 0; transform: scaleX(0.985); } }
+
+.day__break { display: grid; grid-template-columns: var(--time) minmax(0, 1fr) auto; align-items: center; column-gap: 0.875rem; min-height: 2.25rem; font-size: var(--text-small); color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.day__breakname { display: flex; align-items: center; gap: 0.5rem; }
+.day__breakname::after { content: ""; flex: 1; height: 1px; background: var(--line); margin-inline: 0.25rem; }
+.day__break[data-state="now"] { color: var(--fg); font-weight: 500; }
+.day__break[data-state="now"] .day__time { color: inherit; }
+.day__break[data-state="now"] .day__breaktime { color: var(--accent-ink); }
+
+@media (max-width: 480px) {
+  /* A room with a long name goes under the teacher, where there's space for it. */
+  .day__room--long { grid-column: 3 / -1; max-width: none; text-align: left; color: var(--fg-2); }
+  .day__row[data-state="now"] .day__room--long, .day__row[data-state="done"] .day__room--long { color: inherit; }
+  .day { --time: 2.625rem; }
+  .day__row { column-gap: 0.75rem; }
+  .day__break { column-gap: 0.75rem; }
+}

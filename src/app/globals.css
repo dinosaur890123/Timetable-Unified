@@ -1,6 +1,169 @@
 @import "tailwindcss";
+@import "./subjects.css";
+
+/* Synchron's tokens. DESIGN.md says what each is for; src/lib/client/palette.test.ts checks the contrast. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --if-light: initial;
+  --if-dark: ;
+  --ground: #f7f1e6;
+  --sunken: #efe7d9;
+  --raised: #fffcf6;
+  --thumb: #fffcf6;
+  --fg: #171411;
+  --fg-2: #56524d;
+  --fg-3: #635f59;
+  --line: rgb(23 20 17 / 0.12);
+  --edge: #99948d;
+  --wash: rgb(23 20 17 / 0.05);
+  --wash-2: rgb(23 20 17 / 0.09);
+  --danger: #b02a2d;
+  --danger-wash: rgb(176 42 45 / 0.1);
+  --warn: #865901;
+  --ok: #206b38;
+  --scrim: rgb(23 20 17 / 0.36);
+  --scrimmed: #a6a199;
+  --float: 0 1px 2px rgb(60 40 15 / 0.08), 0 12px 32px -8px rgb(60 40 15 / 0.22);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --if-light: ;
+  --if-dark: initial;
+  --ground: #171411;
+  --sunken: #110f0d;
+  --raised: #211d19;
+  --thumb: #3c362f;
+  --fg: #f4ebda;
+  --fg-2: #ada69a;
+  --fg-3: #979186;
+  --line: rgb(244 235 218 / 0.11);
+  --edge: #676159;
+  --wash: rgb(244 235 218 / 0.055);
+  --wash-2: rgb(244 235 218 / 0.1);
+  --danger: #f47b74;
+  --danger-wash: rgb(244 123 116 / 0.12);
+  --warn: #e6b55d;
+  --ok: #76c788;
+  --scrim: rgb(8 7 6 / 0.62);
+  --scrimmed: #0e0c0a;
+  --float: 0 0 0 1px rgb(244 235 218 / 0.09), 0 16px 40px -8px rgb(0 0 0 / 0.6);
+}
+
+/* The accents. Each line picks its half by theme: see subjects.css. */
+[data-accent="blue"] { --accent: var(--if-light, #1e8fe1) var(--if-dark, #58b4f5); --accent-ink: var(--if-light, #0f66a8) var(--if-dark, #7cc4f8); }
+[data-accent="coral"] { --accent: var(--if-light, #d35235) var(--if-dark, #f98b71); --accent-ink: var(--if-light, #9d341c) var(--if-dark, #fda38e); }
+[data-accent="moss"] { --accent: var(--if-light, #669040) var(--if-dark, #91be6c); --accent-ink: var(--if-light, #466826) var(--if-dark, #a7cb8a); }
+[data-accent="plum"] { --accent: var(--if-light, #b25cac) var(--if-dark, #da90d4); --accent-ink: var(--if-light, #833d7e) var(--if-dark, #e3a6dd); }
+[data-accent="amber"] { --accent: var(--if-light, #ad740d) var(--if-dark, #dfa044); --accent-ink: var(--if-light, #7d5200) var(--if-dark, #e6b46f); }
+[data-accent="ink"] { --accent: var(--if-light, #171411) var(--if-dark, #f4ebda); --accent-ink: var(--if-light, #171411) var(--if-dark, #f4ebda); }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-ground: var(--ground);
+  --color-sunken: var(--sunken);
+  --color-raised: var(--raised);
+  --color-thumb: var(--thumb);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-wash: var(--wash);
+  --color-wash-2: var(--wash-2);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-wash: var(--danger-wash);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  /* Inside anything with data-subject="0" to "11". */
+  --color-fill: var(--fill);
+  --color-ink: var(--ink);
+  --color-solid: var(--solid);
+
+  --shadow-float: var(--float);
+}
+
+@theme {
+  --text-micro: 0.75rem;
+  --text-micro--line-height: 1rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.5rem;
+  --text-lead--letter-spacing: -0.012em;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--letter-spacing: -0.022em;
+  --text-title: 2.25rem;
+  --text-title--line-height: 2.5rem;
+  --text-title--letter-spacing: -0.042em;
+
+  --radius-chip: 0.375rem;
+  --radius-control: 0.625rem;
+  --radius-block: 0.75rem;
+  --radius-sheet: 1.125rem;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.041, 1.043 24.2%, 1.014 31.7%, 1.001 40.4%, 0.999 55%, 1);
+}
+
+/* Large screens draw everything a little bigger, instead of leaving it small in the middle. */
+@media (min-width: 1680px) and (min-height: 920px) { html { font-size: 106.25%; } }
+@media (min-width: 1900px) and (min-height: 1000px) { html { font-size: 112.5%; } }
+@media (min-width: 2400px) and (min-height: 1250px) { html { font-size: 125%; } }
+
+html {
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--edge) transparent;
+}
+body {
+  background: var(--ground);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: color-mix(in oklab, var(--accent) 32%, transparent); }
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+  button, [role="button"], select, summary { cursor: pointer; }
+  :disabled, [aria-disabled="true"] { cursor: not-allowed; }
+}
+
+/* A press gives a little and comes straight back. */
+@utility press {
+  transition: scale 260ms var(--ease-spring), background-color 150ms, color 150ms, border-color 150ms, opacity 150ms;
+  &:active:not(:disabled, [aria-disabled="true"]) { scale: 0.975; transition-duration: 70ms, 150ms, 150ms, 150ms, 150ms; }
+}
+@utility hairline-b { box-shadow: inset 0 -1px 0 var(--line); }
+/* A comfortable finger-sized target around something that looks smaller. */
+@utility hit {
+  position: relative;
+  &::before { content: ""; position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; width: max(100%, 44px); height: max(100%, 44px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
