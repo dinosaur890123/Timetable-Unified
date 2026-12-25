@@ -17,9 +17,9 @@ import { announcement, announcementDismissal, dailyActive, feedback, importLog, 
 import { startOfDay } from "@/server/time";
 import { tidy } from "@/server/maintenance";
 import { MAX_TASKS } from "@/server/tasks";
-import { call, person, sessionFor, useDatabase } from "@/test/server";
+import { call, person, sessionFor, withDatabase } from "@/test/server";
 
-useDatabase();
+withDatabase();
 
 const ID = "0b8f9f8e-7c3f-4d57-9a53-3d2f4c1b6a01";
 const newTask = (values: Partial<Task> = {}): Task => ({

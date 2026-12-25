@@ -5,12 +5,12 @@ import { GET as bundle } from "@/app/api/bundle/route";
 import { getDb } from "@/server/db";
 import { account, schoolConfig, session, user } from "@/server/db/schema";
 import { DEFAULT_SETTINGS } from "@/server/school";
-import { Browser, person, useDatabase } from "@/test/server";
+import { Browser, person, withDatabase } from "@/test/server";
 
 process.env.GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
 process.env.GOOGLE_CLIENT_SECRET = "test-secret";
 
-useDatabase();
+withDatabase();
 afterEach(() => vi.unstubAllGlobals());
 
 type Profile = { sub?: string; email?: string; email_verified?: boolean; name?: string };

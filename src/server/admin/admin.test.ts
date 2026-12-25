@@ -21,9 +21,9 @@ import { dailyActive, feedback, importLog, importMonth, session, timetable, user
 import { DEFAULT_SETTINGS, rememberSettings } from "@/server/school";
 import { monthOf } from "@/server/time";
 import { sampleTimetable } from "@/lib/timetable/fixtures";
-import { admin, call, person, useDatabase } from "@/test/server";
+import { admin, call, person, withDatabase } from "@/test/server";
 
-useDatabase();
+withDatabase();
 
 let cookie: string;
 let me: Awaited<ReturnType<typeof admin>>;

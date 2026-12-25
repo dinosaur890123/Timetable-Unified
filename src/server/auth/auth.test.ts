@@ -8,9 +8,9 @@ import { getDb } from "@/server/db";
 import { account, rateLimit, schoolConfig, session, user, verification } from "@/server/db/schema";
 import { outbox } from "@/server/email";
 import { DEFAULT_SETTINGS, rememberSettings } from "@/server/school";
-import { Browser, linkTo, person, useDatabase } from "@/test/server";
+import { Browser, linkTo, person, withDatabase } from "@/test/server";
 
-useDatabase();
+withDatabase();
 
 const EMAIL = "jess@example.com";
 const PASSWORD = "correct horse battery";

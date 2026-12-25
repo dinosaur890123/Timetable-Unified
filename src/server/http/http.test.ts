@@ -12,11 +12,11 @@ import { resetEmail } from "@/server/email/templates";
 import { log } from "@/server/log";
 import { midnight, monthOf, startOfDay, startOfMonth } from "@/server/time";
 import { sydneyTime } from "@/lib/timetable/time";
-import { call, person, useDatabase } from "@/test/server";
+import { call, person, withDatabase } from "@/test/server";
 import { consume } from "./rate-limit";
 import { route } from "./route";
 
-useDatabase();
+withDatabase();
 afterEach(() => vi.unstubAllEnvs());
 
 describe("where requests may come from", () => {

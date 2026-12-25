@@ -19,7 +19,7 @@ export const ORIGIN = "http://localhost:3000";
 
 const TABLES = "user, session, account, verification, timetable, task, feedback, school_config, announcement, announcement_dismissal, import_log, import_month, audit, daily_active, rate_limit, job";
 
-export const useDatabase = () => {
+export const withDatabase = () => {
   const server = process.env.TEST_DATABASE_URL;
   const name = `synchron_test_${randomBytes(6).toString("hex")}`;
   const onServer = async (statement: string) => {

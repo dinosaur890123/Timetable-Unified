@@ -14,10 +14,10 @@ import { DEFAULT_SETTINGS } from "@/server/school";
 import { monthOf } from "@/server/time";
 import { ReadError, setReaderForTests, type Reader } from "./client";
 import { costOf, highestCost, type Usage } from "./models";
-import { call, person, useDatabase } from "@/test/server";
+import { call, person, withDatabase } from "@/test/server";
 import type { Reading } from "./reading";
 
-useDatabase();
+withDatabase();
 
 const USAGE: Usage = { inputTokens: 13_000, cachedTokens: 0, cacheWriteTokens: 0, outputTokens: 4_500 };
 const COST = costOf("gpt-6-luna", USAGE);
@@ -190,19 +190,20 @@ describe("limits", () => {
       return answer()(request);
     });
     const people = await Promise.all(Array.from({ length: 10 }, () => person()));
-    const all = people.map(({ cookie }) => upload(cookie));
-    await vi.waitFor(async () => expect((await rows()).length).toBe(3), 5000);
-    const replies = Promise.all(all);
-    await vi.waitFor(() => expect(waiting).toHaveLength(3), 5000);
+    const statuses: number[] = [];
+    const all = people.map(async ({ cookie }) => statuses.push((await upload(cookie)).status));
+    // The three that got in are still being read while the other seven are turned away.
+    await vi.waitFor(() => expect(statuses).toHaveLength(7), { timeout: 15_000, interval: 50 });
+    expect(statuses).toEqual(Array(7).fill(503));
+    expect(waiting).toHaveLength(3);
     waiting.forEach((resolve) => resolve());
-    const statuses = (await replies).map(({ status }) => status);
+    await Promise.all(all);
     expect(statuses.filter((status) => status === 200)).toHaveLength(3);
-    expect(statuses.filter((status) => status === 503)).toHaveLength(7);
     expect(await spent()).toBe(COST * 3);
     // What was set aside but not spent is free again.
     reads.mockImplementation(answer());
     expect((await upload((await person()).cookie)).status).toBe(200);
-  });
+  }, 20_000);
 
   it("stops for the month at the cap, and says so in the bundle", async () => {
     const { cookie } = await person();

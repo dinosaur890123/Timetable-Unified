@@ -52,7 +52,8 @@ describe("knowing a picture when it sees one", () => {
   });
 
   it("turns down ones that move", async () => {
-    const frames = await sharp(Buffer.alloc(300 * 600 * 3, 90), { raw: { width: 300, height: 600, channels: 3, pageHeight: 300 } }).webp({ loop: 0, delay: [100, 100] }).toBuffer();
+    const stills = await Promise.all(["#111", "#eee"].map((background) => sharp({ create: { width: 300, height: 300, channels: 3, background } }).png().toBuffer()));
+    const frames = await sharp(stills, { join: { animated: true } }).webp({ loop: 0, delay: [100, 100] }).toBuffer();
     expect(readHeader(frames)?.animated).toBe(true);
     expect(await code(frames)).toBe("unreadable_image");
   });
