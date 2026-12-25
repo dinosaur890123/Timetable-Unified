@@ -3,14 +3,14 @@ import { sghs } from "@/lib/schools/sghs";
 import { sampleTimetable } from "@/lib/timetable/fixtures";
 import { timetableSchema, type ImportDraft, type Subject } from "@/lib/timetable/types";
 import {
-  addSubject, applyWeek, classesOf, clear, countClasses, detailsFor, edit, editMany, editSubjectDetails, EMPTY, flaggedKeys, flagsAt, fromImport, fromTimetable, move, nextFlag, put, recolour, record, redo,
+  addSubject, applyWeek, classesOf, clear, countClasses, detailsFor, edit, editMany, editSubjectDetails, EMPTY, fitTo, flaggedKeys, flagsAt, fromImport, fromTimetable, hasClasses, move, nextFlag, put, recolour, record, redo,
   removeSubject, rename, sameAs, settle, startHistory, toLessons, undo, type WeekDraft,
 } from "./editor";
 
 const schedule = sghs.defaults.schedules[0];
 const year = { yearGroup: 9, schoolYear: 2026 };
 const full = sampleTimetable();
-const weekB = fromTimetable(full, "B");
+const weekB = fromTimetable(full, "B", schedule);
 const add = (week: WeekDraft, name: string, known?: Subject[]) => addSubject(week, name, known)!;
 
 const draft: ImportDraft = {
@@ -43,7 +43,7 @@ describe("starting", () => {
     expect(cells["1HR"]).toEqual({ subjectId: "hive", teacher: null, room: null });
   });
   it("brings every subject along to fill in the other week, with who and where", () => {
-    const blank = fromTimetable(full, null);
+    const blank = fromTimetable(full, null, schedule);
     expect(countClasses(blank)).toBe(0);
     expect(blank.subjects).toHaveLength(full.subjects.length);
     expect(put(blank, "11", "science").cells["11"]).toEqual({ subjectId: "science", teacher: "R Fenwick", room: "217" });
@@ -203,8 +203,37 @@ describe("saving", () => {
     expect(applyWeek(null, "A", EMPTY, schedule, year)).toBeNull();
     expect(applyWeek(full, "A", EMPTY, schedule, year)!.lessons).toHaveLength(30);
   });
-  it("drops anything in a period the bells no longer have", () => {
-    const fewer = { ...schedule, slots: schedule.slots.filter((s) => s.id !== "5") };
+});
+
+describe("a period the school has taken away", () => {
+  const fewer = { ...schedule, slots: schedule.slots.filter((s) => s.id !== "5") };
+  const gone = (t: typeof full) => t.lessons.filter((l) => l.week === "B" && l.slotId === "5");
+
+  it("isn't shown or counted", () => {
+    const week = fromTimetable(full, "B", fewer);
+    expect(countClasses(week)).toBe(25);
+    expect(countClasses(fitTo(weekB, fewer))).toBe(25);
+    expect(flaggedKeys(fitTo({ ...weekB, flags: [{ key: "15", field: "room", message: "" }, { key: "11", field: "room", message: "" }] }, fewer), fewer)).toEqual(["11"]);
     expect(toLessons(weekB, fewer).some((l) => l.slotId === "5")).toBe(false);
+    const only = { ...full, lessons: gone(full) };
+    expect([hasClasses(only, "B", schedule), hasClasses(only, "B", fewer), hasClasses(null, "B", fewer)]).toEqual([true, false, false]);
+  });
+  it("keeps its classes when the week's changed, even one whose subject has gone from the rest of it", () => {
+    const week = removeSubject(edit(fromTimetable(full, "B", fewer), "11", { room: "999" }), "geography");
+    const saved = applyWeek(full, "B", week, fewer, year)!;
+    expect(gone(saved)).toEqual(gone(full));
+    expect(saved.lessons.find((l) => l.week === "B" && l.weekday === 1 && l.slotId === "1")!.room).toBe("999");
+    expect(timetableSchema.safeParse(saved).success).toBe(true);
+  });
+  it("doesn't come along when the week's copied, or stay when a new picture takes its place", () => {
+    const onlyB = { ...full, lessons: full.lessons.filter((l) => l.week === "B") };
+    const copied = applyWeek(onlyB, "A", fromTimetable(onlyB, "B", fewer), fewer, year)!;
+    expect(copied.lessons.filter((l) => l.week === "A" && l.slotId === "5")).toEqual([]);
+    expect(gone(copied)).toEqual(gone(full));
+    expect(gone(applyWeek(full, "B", fitTo(read, fewer), fewer, year, { replacing: true })!)).toEqual([]);
+  });
+  it("goes with the rest when the week's emptied", () => {
+    const saved = applyWeek(full, "B", { ...EMPTY, subjects: full.subjects }, fewer, year)!;
+    expect(saved.lessons.every((l) => l.week === "A")).toBe(true);
   });
 });

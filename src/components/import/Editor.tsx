@@ -7,7 +7,7 @@ import { store, useBundle, useClock24 } from "@/lib/client/app";
 import { useToday } from "@/lib/client/clock";
 import { curly, plural } from "@/lib/client/format";
 import {
-  addSubject, applyWeek, clear, countClasses, flaggedKeys, fromTimetable, move, nextFlag, placeOf, put, subjectOf, type Key,
+  addSubject, applyWeek, clear, countClasses, flaggedKeys, fromTimetable, hasClasses, move, nextFlag, placeOf, put, subjectOf, type Key,
 } from "@/lib/client/import/editor";
 import type { Slot } from "@/lib/client/import/keep";
 import { cycleAt } from "@/lib/client/week";
@@ -62,7 +62,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
 
   const byHand = work.origin === "hand" || work.origin === "copy";
   const saved = useMemo(() => (timetable?.schoolYear === work.schoolYear && timetable.yearGroup === work.yearGroup ? timetable : null), [timetable, work]);
-  const replaces = slot === "new" && Boolean(saved?.lessons.some((l) => l.week === letter));
+  const replaces = slot === "new" && hasClasses(saved, letter, schedule);
 
   const [open, setOpen] = useState<Open>(null);
   const [brush, setBrush] = useState<string | null>(null);
@@ -162,7 +162,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
     setSaving(true);
     const { bundle } = store.get();
     try {
-      await store.saveTimetable(applyWeek(bundle?.timetable ?? null, letter, week, schedule, { yearGroup: work.yearGroup, schoolYear: work.schoolYear }));
+      await store.saveTimetable(applyWeek(bundle?.timetable ?? null, letter, week, schedule, { yearGroup: work.yearGroup, schoolYear: work.schoolYear }, { replacing: work.origin === "picture" }));
       draft.finish();
       onSaved(letter);
     } catch (error) {
@@ -275,7 +275,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
                 </Notice>
               )}
               {restored && slot !== "new" && !draft.canUndo && (
-                <Notice action={<Button size="sm" onClick={() => draft.reset(fromTimetable(saved, letter))}>Go back to what’s saved</Button>}>These are changes you made earlier and didn’t save.</Notice>
+                <Notice action={<Button size="sm" onClick={() => draft.reset(fromTimetable(saved, letter, schedule))}>Go back to what’s saved</Button>}>These are changes you made earlier and didn’t save.</Notice>
               )}
             </div>
           )}

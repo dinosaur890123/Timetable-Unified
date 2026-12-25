@@ -64,16 +64,38 @@ export const fromImport = (draft: ImportDraft, schedule: BellSchedule): { week: 
   };
 };
 
-/** A saved week, to change it or to start the other one from. Every subject comes along, so either week can use them. */
-export const fromTimetable = (timetable: Timetable | null, week: Week | null): WeekDraft => {
+const inBells = (schedule: BellSchedule) => {
+  const ids = new Set(schedule.slots.map((s) => s.id));
+  return (slotId: string) => ids.has(slotId);
+};
+
+/**
+ * A saved week, to change it or to start the other one from. Every subject comes along, so either week can use them. Classes in a period
+ * the school has since taken away stay out of sight, and `applyWeek` looks after them.
+ */
+export const fromTimetable = (timetable: Timetable | null, week: Week | null, schedule: BellSchedule): WeekDraft => {
   if (!timetable) return EMPTY;
-  const lessons = timetable.lessons.filter((l) => l.week === week);
+  const has = inBells(schedule);
+  const lessons = timetable.lessons.filter((l) => l.week === week && has(l.slotId));
   const last: Record<string, Details> = {};
   for (const l of [...timetable.lessons.filter((o) => o.week !== week), ...lessons]) {
     last[l.subjectId] = { teacher: l.teacher ?? last[l.subjectId]?.teacher ?? null, room: l.room ?? last[l.subjectId]?.room ?? null };
   }
   const cells = Object.fromEntries(lessons.map((l): [Key, Cell] => [keyOf(l.weekday, l.slotId), { subjectId: l.subjectId, teacher: l.teacher ?? null, room: l.room ?? null }]));
   return { ...EMPTY, subjects: timetable.subjects, cells, last };
+};
+
+/** A week kept from earlier, without anything in periods that have gone since. */
+export const fitTo = (week: WeekDraft, schedule: BellSchedule): WeekDraft => {
+  const has = inBells(schedule);
+  const fits = (key: Key) => has(placeOf(key).slotId);
+  return { ...week, cells: Object.fromEntries(Object.entries(week.cells).filter(([key]) => fits(key))), flags: week.flags.filter((f) => fits(f.key)) };
+};
+
+/** Whether there's anything to see in a saved week. */
+export const hasClasses = (timetable: Timetable | null, week: Week, schedule: BellSchedule) => {
+  const has = inBells(schedule);
+  return Boolean(timetable?.lessons.some((l) => l.week === week && has(l.slotId)));
 };
 
 // ---- Asking about it ----------------------------------------------------------------------------------------------------------
@@ -279,6 +301,9 @@ export const toLessons = (week: WeekDraft, schedule: BellSchedule): Omit<Lesson,
 /**
  * The timetable with this week in it, and the other week as it was. `mergeWeek` keeps the names and colours already saved, which is
  * right for a screenshot, so what was changed here goes on top. Null when that leaves nothing at all.
+ *
+ * Classes this week has in periods the school has taken away can't be seen here, so they aren't this student's to lose: they're kept,
+ * and they're back if the period is. Unless `replacing`, when a new picture is the whole of the week, or there's nothing left in it.
  */
 export const applyWeek = (
   existing: Timetable | null,
@@ -286,8 +311,13 @@ export const applyWeek = (
   week: WeekDraft,
   schedule: BellSchedule,
   year: { yearGroup: number; schoolYear: number },
+  { replacing = false }: { replacing?: boolean } = {},
 ): Timetable | null => {
-  const merged = mergeWeek(existing, letter, { subjects: week.subjects, lessons: toLessons(week, schedule) }, year);
+  const has = inBells(schedule);
+  const lessons = toLessons(week, schedule);
+  const current = existing?.schoolYear === year.schoolYear && existing.yearGroup === year.yearGroup ? existing : null;
+  const unseen = replacing || !lessons.length ? [] : (current?.lessons.filter((l) => l.week === letter && !has(l.slotId)) ?? []);
+  const merged = mergeWeek(existing, letter, { subjects: week.subjects, lessons: [...lessons, ...unseen] }, year);
   if (!merged.lessons.length) return null;
   const mine = new Map(week.subjects.filter((s) => week.changed.includes(s.id)).map((s) => [s.id, s]));
   return { ...merged, subjects: merged.subjects.map((s) => mine.get(s.id) ?? s) };

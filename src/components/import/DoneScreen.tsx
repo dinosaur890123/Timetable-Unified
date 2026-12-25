@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useBundle, useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
 import { longDate, relativeDay, sayRoom, sayTime } from "@/lib/client/format";
-import { fromTimetable } from "@/lib/client/import/editor";
+import { countClasses, fromTimetable } from "@/lib/client/import/editor";
 import { nextSchoolDay, scheduleFor, type DaySlot } from "@/lib/timetable/engine";
 import { addDays, daysBetween } from "@/lib/timetable/time";
 import type { Timetable, Week } from "@/lib/timetable/types";
@@ -27,9 +27,9 @@ export const DoneScreen = ({ letter, timetable, onAdd, onCopy, onClose }: Props)
   const heading = useArrive();
 
   const schedule = scheduleFor(school, user.yearGroup ?? 0);
-  const weeks = useMemo(() => (["A", "B"] as const).map((w) => ({ w, week: fromTimetable(timetable, w) })), [timetable]);
+  const weeks = useMemo(() => (schedule ? (["A", "B"] as const).map((w) => ({ w, week: fromTimetable(timetable, w, schedule) })) : []), [timetable, schedule]);
   const other: Week = letter === "A" ? "B" : "A";
-  const missing = !timetable.lessons.some((l) => l.week === other);
+  const missing = !weeks.some(({ w, week }) => w === other && countClasses(week) > 0);
 
   const next = useMemo(() => {
     const said = (slot: DaySlot) => `${slot.subject!.name} at ${sayTime(slot.start, clock24)}${slot.lesson?.room ? `, ${sayRoom(slot.lesson.room)}` : ""}.`;

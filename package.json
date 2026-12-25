@@ -11,8 +11,10 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:app": "playwright test -c playwright.app.config.ts",
+    "e2e:admin": "playwright test -c playwright.admin.config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
+    "seed": "tsx --conditions=react-server scripts/seed.ts",
     "try-import": "tsx --conditions=react-server scripts/try-import.ts"
   },
   "dependencies": {

@@ -17,8 +17,15 @@ export const saveTimetable = async (db: Db, userId: string, schoolId: string, da
   const schedule = scheduleFor(await getSchoolData(db, schoolId), data.yearGroup);
   if (!schedule) throw new ApiError("bad_request", `We don't have Year ${data.yearGroup}'s bell times yet.`);
   const slots = new Set(schedule.slots.map((slot) => slot.id));
-  const stray = data.lessons.find((lesson) => !slots.has(lesson.slotId));
-  if (stray) throw new ApiError("bad_request", `"${stray.slotId}" isn't one of Year ${data.yearGroup}'s periods.`);
+  const strays = data.lessons.filter((lesson) => !slots.has(lesson.slotId));
+  if (strays.length) {
+    // An admin can remove a period that students have classes in. Those classes stay saved, out of sight, so nobody's other changes
+    // are refused and they're back if the period is. A class can't be added to a period that isn't there.
+    const [row] = await db.select({ data: timetable.data }).from(timetable).where(eq(timetable.userId, userId));
+    const kept = new Set(timetableFrom(row?.data)?.lessons.map((lesson) => lesson.slotId));
+    const stray = strays.find((lesson) => !kept.has(lesson.slotId));
+    if (stray) throw new ApiError("bad_request", `"${stray.slotId}" isn't one of Year ${data.yearGroup}'s periods.`);
+  }
   const updatedAt = new Date();
   await db.insert(timetable).values({ userId, data, updatedAt }).onConflictDoUpdate({ target: timetable.userId, set: { data, updatedAt } });
   return data;

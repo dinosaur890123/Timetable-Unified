@@ -19,6 +19,7 @@ import { PortalDrawing } from "./PortalDrawing";
 type Props = {
   /** The week they asked for, if they did. */
   letter: Week | null;
+  has: (week: Week) => boolean;
   schoolYear: number;
   /** One they started and didn't finish. */
   unfinished: { letter: Week; week: WeekDraft; slots: GridSlot[] } | null;
@@ -41,7 +42,7 @@ const captureKeys = (): string[][] | null => {
 };
 const Keys = ({ keys }: { keys: string[] }) => <span className="inline-flex gap-1 align-baseline whitespace-nowrap">{keys.map((key) => <Kbd key={key}>{key}</Kbd>)}</span>;
 
-export const StartScreen = ({ letter, schoolYear, unfinished, problem, onFile, onByHand, onCarryOn, onDiscard, onClose }: Props) => {
+export const StartScreen = ({ letter, has, schoolYear, unfinished, problem, onFile, onByHand, onCarryOn, onDiscard, onClose }: Props) => {
   const { timetable, imports } = useBundle();
   const { offline } = useAppState();
   const touch = useMedia(TOUCH_ONLY);
@@ -50,7 +51,6 @@ export const StartScreen = ({ letter, schoolYear, unfinished, problem, onFile, o
   const [keys] = useState(captureKeys);
 
   const current = timetable?.schoolYear === schoolYear ? timetable : null;
-  const has = (week: Week) => Boolean(current?.lessons.some((l) => l.week === week));
   const old = timetable && !current ? timetable.schoolYear : null;
   const replacing = letter && has(letter);
   const both = has("A") && has("B");

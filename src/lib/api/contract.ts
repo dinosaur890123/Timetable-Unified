@@ -152,7 +152,14 @@ export const feedbackPostSchema = z.object({
 // ---- Admin ------------------------------------------------------------------------------------------------------------------------------
 
 export const adminOverviewSchema = z.object({
-  users: z.object({ total: z.number(), newThisWeek: z.number(), activeToday: z.number(), withTimetable: z.number() }),
+  users: z.object({
+    total: z.number(),
+    newThisWeek: z.number(),
+    activeToday: z.number(),
+    withTimetable: z.number(),
+    /** Signed up in the last seven days and never opened the link in the email. */
+    unconfirmedThisWeek: z.number(),
+  }),
   imports: z.object({
     today: z.number(),
     thisMonth: z.number(),
@@ -164,6 +171,8 @@ export const adminOverviewSchema = z.object({
   /** The last 14 days, oldest first. */
   daily: z.array(z.object({ date: dateKeySchema, signups: z.number(), active: z.number(), imports: z.number() })),
   openFeedback: z.number(),
+  /** What the site needs from outside. False when a key is missing, or emails have just been failing. */
+  working: z.object({ email: z.boolean(), importing: z.boolean() }),
 });
 export type AdminOverview = z.infer<typeof adminOverviewSchema>;
 
@@ -173,6 +182,8 @@ export const adminUserSchema = z.object({
   email: z.string(),
   emailVerified: z.boolean(),
   role: z.enum(["student", "admin"]),
+  /** In ADMIN_EMAILS, so nobody can change them from here. */
+  owner: z.boolean(),
   yearGroup: z.number().nullable(),
   disabled: z.boolean(),
   hasTimetable: z.boolean(),
@@ -182,7 +193,25 @@ export const adminUserSchema = z.object({
 });
 export type AdminUser = z.infer<typeof adminUserSchema>;
 export const adminUsersSchema = z.object({ users: z.array(adminUserSchema), nextCursor: z.string().nullable(), total: z.number() });
+/** Narrows the list of people. */
+export const ADMIN_USER_FILTERS = ["everyone", "admins", "off", "unconfirmed"] as const;
+export type AdminUserFilter = (typeof ADMIN_USER_FILTERS)[number];
 export const adminUserPatchSchema = z.object({ role: z.enum(["student", "admin"]), disabled: z.boolean() }).partial();
+
+export const adminSchoolSchema = z.object({
+  school: schoolDataSchema,
+  /** Stands for exactly this copy. Sent back when saving, so one admin can't undo another's change without knowing. */
+  version: z.string(),
+  /** Who a change would affect. */
+  usage: z.object({
+    years: z.array(z.object({ yearGroup: z.number(), students: z.number(), timetables: z.number(), /** Have swapped weeks A and B for themselves. */ swapped: z.number() })),
+    /** How many students have a class in each slot, in timetables for this year or later. */
+    slots: z.array(z.object({ yearGroup: z.number(), slotId: z.string(), students: z.number() })),
+  }),
+});
+export type AdminSchool = z.infer<typeof adminSchoolSchema>;
+export type SchoolUsage = AdminSchool["usage"];
+export const adminSchoolPutSchema = z.object({ school: schoolDataSchema, version: z.string().max(64).optional() });
 
 export const adminSettingsSchema = z.object({
   signupsEnabled: z.boolean(),

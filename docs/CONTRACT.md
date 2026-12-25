@@ -29,11 +29,12 @@ browser it goes to `/sign-in?confirm=1`, where the right password finishes confi
 
 | Route | Does | Body | Returns |
 | --- | --- | --- | --- |
-| `GET /api/admin/overview` | Headline numbers | | `AdminOverview` |
-| `GET /api/admin/users?q=&cursor=` | Search by name or email, newest first, 30 at a time | | `adminUsersSchema` |
+| `GET /api/admin/overview` | Headline numbers, and whether emails and importing are working | | `AdminOverview` |
+| `GET /api/admin/users?q=&show=&cursor=` | Search by name or email, newest first, 30 at a time. `show` is `admins`, `off` or `unconfirmed` | | `adminUsersSchema` |
 | `PATCH /api/admin/users/:id` | Role, disable. Can't be used on yourself. Disabling ends their sessions | `adminUserPatchSchema` | `{ user }` |
 | `DELETE /api/admin/users/:id` | Deletes someone. Can't be used on yourself | | `204` |
-| `GET /api/admin/school` / `PUT` | Bells, terms and calendar days | `{ school: SchoolData }` | `{ school }` |
+| `GET /api/admin/school` | Bells, terms and calendar days, their `version`, and how many students each year and slot has | | `adminSchoolSchema` |
+| `PUT /api/admin/school` | Saves all of it. With the `version` it was opened at, it's refused with `conflict` if someone else has saved since | `adminSchoolPutSchema` | `{ school, version }` |
 | `GET /api/admin/settings` / `PUT` | Switches and limits | `{ settings: AdminSettings }` | `{ settings }` |
 | `GET /api/admin/imports` | The latest 100 imports. Never the pictures: they aren't kept | | `{ imports }` |
 | `GET /api/admin/announcements` / `POST` | All of them, newest first | `announcementInputSchema` | `{ announcements }` / `{ announcement }` |

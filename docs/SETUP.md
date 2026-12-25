@@ -99,6 +99,9 @@ Sign up at `https://sghs.synchron.work` with an address in `ADMIN_EMAILS`, and o
 admin pages are at `/admin`. From there you can make others admins. Anyone in `ADMIN_EMAILS` is an owner: other admins can't demote,
 disable or delete them.
 
+Before you tell anyone about it, open **Admin → Bells and dates** and answer the question at the top: is the first week back an A week or a B week? The
+app starts with a guess, and if it's wrong everyone sees the other week's classes. It asks again before each term.
+
 ## 8. Google sign-in (whenever you like)
 
 1. In [Google Cloud Console](https://console.cloud.google.com), make a project. Under **Google Auth Platform**, fill in the app's name and
@@ -164,7 +167,8 @@ previews share the real database.
 ### Working on it
 
 `npm install`, then `npm run dev`. With nothing set there's a database in `.data/` (delete the folder to start again), emails are printed in the terminal, and importing
-returns a made-up timetable after a few seconds. `npm run try-import -- picture.png` reads a real picture and shows the result, cost and time, once `OPENAI_API_KEY`
+returns a made-up timetable after a few seconds. `npm run seed` fills that database with a few hundred made-up people, for working on the admin pages (stop the
+server first, and set `ADMIN_EMAILS=owner@example.com`). `npm run e2e:admin` tests those pages on a database of its own. `npm run try-import -- picture.png` reads a real picture and shows the result, cost and time, once `OPENAI_API_KEY`
 is in `.env.local`.
 
 ### Adding a school

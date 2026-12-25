@@ -1,10 +1,11 @@
 import "server-only";
-import { and, count, eq, ilike, or, sql, type SQL } from "drizzle-orm";
+import { and, count, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import type { AdminUser, adminUserPatchSchema, adminUsersSchema } from "@/lib/api/contract";
+import { ADMIN_USER_FILTERS, type AdminUser, type AdminUserFilter, type adminUserPatchSchema, type adminUsersSchema } from "@/lib/api/contract";
 import type { CurrentUser } from "../auth/session";
 import type { Db, Tx } from "../db";
 import { importLog, session, timetable, user, verification } from "../db/schema";
+import { adminEmails } from "../env";
 import { cleanText } from "../http/body";
 import { ApiError } from "../http/errors";
 import { startOfMonth } from "../time";
@@ -30,8 +31,8 @@ const shown = (now: Date) => ({
   importsThisMonth: sql<number>`(select count(*)::int from ${importLog} where ${importLog.userId} = ${userId} and ${importLog.createdAt} >= ${startOfMonth(now).toISOString()}::timestamptz)`,
 });
 
-type Row = Omit<AdminUser, "lastActiveAt" | "createdAt"> & { lastActiveAt: Date | null; createdAt: Date };
-const toAdminUser = (row: Row): AdminUser => ({ ...row, role: roleOf(row), lastActiveAt: row.lastActiveAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() });
+type Row = Omit<AdminUser, "owner" | "lastActiveAt" | "createdAt"> & { lastActiveAt: Date | null; createdAt: Date };
+const toAdminUser = (row: Row): AdminUser => ({ ...row, role: roleOf(row), owner: isOwner(row), lastActiveAt: row.lastActiveAt?.toISOString() ?? null, createdAt: row.createdAt.toISOString() });
 
 /** Where a page ended: when the last person joined, and their id in case two joined at the same moment. */
 const encodeCursor = (row: Row) => Buffer.from(`${row.createdAt.toISOString()} ${row.id}`).toString("base64url");
@@ -41,10 +42,22 @@ const decodeCursor = (cursor: string): { at: string; id: string } => {
   return { at, id };
 };
 
-export const listUsers = async (db: Db, schoolId: string, query: string, cursor: string | null, now = new Date()): Promise<z.infer<typeof adminUsersSchema>> => {
+const isFilter = (value: string | null): value is AdminUserFilter => ADMIN_USER_FILTERS.some((filter) => filter === value);
+/** Owners count as admins, though it isn't written on their row. */
+const only = (filter: AdminUserFilter): SQL | undefined => {
+  if (filter === "off") return eq(user.disabled, true);
+  if (filter === "unconfirmed") return eq(user.emailVerified, false);
+  if (filter === "everyone") return undefined;
+  const owners = [...adminEmails()];
+  return or(eq(user.role, "admin"), owners.length ? and(eq(user.emailVerified, true), inArray(sql`lower(${user.email})`, owners)) : undefined);
+};
+
+type Search = { query: string; cursor: string | null; show: string | null };
+
+export const listUsers = async (db: Db, schoolId: string, { query, cursor, show }: Search, now = new Date()): Promise<z.infer<typeof adminUsersSchema>> => {
   const words = cleanText(query).trim().slice(0, 100);
   const pattern = `%${words.replace(/[\\%_]/g, "\\$&")}%`;
-  const matching: SQL | undefined = and(eq(user.schoolId, schoolId), words ? or(ilike(user.name, pattern), ilike(user.email, pattern)) : undefined);
+  const matching: SQL | undefined = and(eq(user.schoolId, schoolId), words ? or(ilike(user.name, pattern), ilike(user.email, pattern)) : undefined, isFilter(show) ? only(show) : undefined);
   const from = cursor ? decodeCursor(cursor) : null;
   const [rows, [{ total }]] = await Promise.all([
     db

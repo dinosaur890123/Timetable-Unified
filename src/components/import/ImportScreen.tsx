@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useBundle, useDayContext } from "@/lib/client/app";
 import { useToday } from "@/lib/client/clock";
-import { countClasses, EMPTY, fromImport, fromTimetable } from "@/lib/client/import/editor";
+import { countClasses, fitTo, fromImport, fromTimetable, hasClasses } from "@/lib/client/import/editor";
 import { dropDraft, dropPicture, keepDraft, keepPicture, parseDraft, readDraft, readKeptPicture, storedDraft, watchDrafts, type Slot } from "@/lib/client/import/keep";
 import { pictureIn, preparePicture, type Picture } from "@/lib/client/import/picture";
 import { leaveFor } from "@/lib/client/navigate";
@@ -68,14 +68,17 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
   const yearGroup = user.yearGroup ?? 0;
   const who = useMemo(() => ({ userId: user.id, yearGroup, schoolYear }), [user.id, yearGroup, schoolYear]);
   const saved = timetable?.schoolYear === schoolYear && timetable.yearGroup === yearGroup ? timetable : null;
-  const has = useCallback((week: Week) => Boolean(saved?.lessons.some((l) => l.week === week)), [saved]);
+  const has = useCallback((week: Week) => hasClasses(saved, week, schedule), [saved, schedule]);
 
   // ---- Where they are
   const asked = params.get("week") === "A" ? "A" : params.get("week") === "B" ? "B" : null;
   const step = params.get("step");
   const byHand = params.get("by") === "hand" || params.get("mode") === "edit";
   const stored = useSyncExternalStore(watchDrafts, () => storedDraft("new"), () => null);
-  const kept = useMemo(() => parseDraft(stored, who), [stored, who]);
+  const kept = useMemo(() => {
+    const found = parseDraft(stored, who);
+    return found && { ...found, week: fitTo(found.week, schedule) };
+  }, [stored, who, schedule]);
 
   const [picture, setPicture] = useState<Picture | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -220,12 +223,12 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
     const slot: Slot = byHand && asked && has(asked) ? `edit-${asked}` : "new";
     if (slot !== "new") {
       const mine = readDraft(slot, who);
-      return { slot, restored: Boolean(mine), work: mine ?? { ...who, origin: "edit", letter: asked!, letterNote: null, notices: [], week: fromTimetable(saved, asked), boxes: null, asked: false } };
+      return { slot, restored: Boolean(mine), work: (mine && { ...mine, week: fitTo(mine.week, schedule) }) ?? { ...who, origin: "edit", letter: asked!, letterNote: null, notices: [], week: fromTimetable(saved, asked, schedule), boxes: null, asked: false } };
     }
     const mine = readDraft("new", who);
-    if (mine && (!byHand || mine.origin !== "picture")) return { slot, restored: !handover, work: mine };
+    if (mine && (!byHand || mine.origin !== "picture")) return { slot, restored: !handover, work: { ...mine, week: fitTo(mine.week, schedule) } };
     if (handover && !byHand) return { slot, restored: false, work: handover };
-    return { slot, restored: false, work: { ...who, origin: "hand", letter: likely, letterNote: null, notices: [], week: { ...EMPTY, ...fromTimetable(saved, null) }, boxes: null, asked: false } };
+    return { slot, restored: false, work: { ...who, origin: "hand", letter: likely, letterNote: null, notices: [], week: fromTimetable(saved, null, schedule), boxes: null, asked: false } };
   };
   const close = (slot: Slot = "new") => {
     const unsaved = view === "edit" ? readDraft(slot, who) : null;
@@ -238,7 +241,7 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
     <>
       {view === "start" && (
         <StartScreen
-          letter={asked} schoolYear={schoolYear} problem={problem} onFile={(file) => void read(file)} onByHand={() => void startByHand()} onClose={() => close()}
+          letter={asked} has={has} schoolYear={schoolYear} problem={problem} onFile={(file) => void read(file)} onByHand={() => void startByHand()} onClose={() => close()}
           unfinished={kept && countClasses(kept.week) ? { letter: kept.letter, week: kept.week, slots: slotsFor(schedule, kept.week, false) } : null}
           onCarryOn={() => go({ step: "check" })}
           onDiscard={() => { dropDraft("new"); void dropPicture(); setHandover(null); setPicture(null); }}
@@ -274,7 +277,7 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
           <DoneScreen
             letter={asked} timetable={saved} onClose={() => router.push("/today")} onAdd={(week) => go({ week })}
             onCopy={(week) => {
-              const work: Work = { ...who, origin: "copy", letter: week, letterNote: null, notices: [], week: fromTimetable(saved, asked), boxes: null, asked: false };
+              const work: Work = { ...who, origin: "copy", letter: week, letterNote: null, notices: [], week: fromTimetable(saved, asked, schedule), boxes: null, asked: false };
               keepDraft("new", work);
               setHandover(work);
               setPicture(null);

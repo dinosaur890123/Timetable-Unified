@@ -143,12 +143,19 @@ off), disabled (45%, and say why nearby if it isn't obvious), busy (label stays,
 | `app/GapNotice` | Why classes are missing, and the button that fixes it |
 | `import/EditGrid` | The same grid to change: choose, paint, drag and type, with roll call as a slot of its own. `EditPager` for phones |
 | `import/MiniWeek` | A whole week in miniature, just its colours |
+| `admin/DayStrip` | A day's bells to scale, in greys. Always beside the times in words |
+| `admin/TermCalendar` | A term by week, with B weeks shaded and days off struck through |
+| `admin/FormFooter` | The buttons at the end of a form in a dialog. They stay in sight while the rest scrolls |
 | `ring/DayRing` | See below |
 
 **A class in a list** is time, tile, name over teacher, room. The room is on the right in `text-lead`, because it's what people
 look for. Breaks are one quiet line. The live class is the only filled row, in its subject's colour, filling as it goes. Finished
 ones drop to `fg-3`, though homework that's still to do under them doesn't. In the week, what's on now is turned inside out and fills from
 the top, a day off is outlines, and a day with its own bells is drawn to them.
+
+**The admin pages** are ordinary pages with a strip of names across the top. The overview's title is the answer ("All's well", "Two things to
+check"), and what needs doing comes before any numbers. Rows that open something are the whole width with a chevron. Anything that reaches students is
+drafted, summed up in sentences and saved once. Amber says what a change does to people, red says what they'd lose.
 
 ## Motion
 
@@ -229,8 +236,8 @@ Nothing the app can't do, no jokes about marks, attendance or being late, no exc
 
 `NEXT_PUBLIC_FIXTURES=1 npm run dev` runs the signed-in app on a made-up server in the browser. No account, no database.
 
-- `?fixture=` signs in as someone: `default`, `new`, `empty`, `only-a`, `only-b`, `last-year`, `free`, `early`, `long`, `altered`, `admin`,
-  `offline`, `broken`, `slow`. They're described in `src/lib/client/fixtures/server.ts`. Changes last until the tab closes.
+- `?fixture=` signs in as someone: `default`, `new`, `empty`, `only-a`, `only-b`, `last-year`, `free`, `early`, `long`, `altered`, `admin`
+  (and `admin-new`, `admin-trouble`, `admin-offline`, `admin-broken`, `admin-slow`), `offline`, `broken`, `slow`. They're described in `src/lib/client/fixtures/server.ts`. Changes last until the tab closes.
 - `?at=2026-05-11T09:20` moves the app's clock to that time in Sydney, and it ticks on from there. `&speed=30` hurries it, `?at=now` puts it
   back. This works against the real server too. Neither exists in a production build.
 - `npm run e2e:app` runs the journeys in `e2e/app.spec.ts` on that server.

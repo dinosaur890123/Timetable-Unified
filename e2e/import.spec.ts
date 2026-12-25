@@ -193,6 +193,27 @@ test("a saved week can be changed from Settings, and leaving halfway loses nothi
   expect(timetable.lessons).toHaveLength(60);
 });
 
+test("classes in a period the school has taken away are left alone", async ({ page }) => {
+  await page.goto(`/settings?${MONDAY}`);
+  await expect(title(page)).toBeVisible();
+  await page.evaluate(() => {
+    const db = JSON.parse(sessionStorage.getItem("synchron:fixture")!);
+    for (const schedule of db.bundle.school.schedules) schedule.slots = schedule.slots.filter((s: { id: string }) => s.id !== "5");
+    sessionStorage.setItem("synchron:fixture", JSON.stringify(db));
+  });
+  await page.goto("/import?week=A&by=hand");
+  await expect(title(page)).toHaveText("Edit week A");
+  await expect(slot(page, "15")).toHaveCount(0);
+  await slot(page, "11").click();
+  await field(page, "Room").fill("999");
+  await page.getByRole("button", { name: "Save week A" }).click();
+  await expect(page).toHaveURL(/\/week/);
+  const { lessons } = (await saved(page))!;
+  expect(lessons).toHaveLength(60);
+  expect(lessons.filter((l) => l.week === "A" && l.slotId === "5")).toHaveLength(5);
+  expect(lessons.find((l) => l.week === "A" && l.weekday === 1 && l.slotId === "1")!.room).toBe("999");
+});
+
 test("a new week that doesn't save stays open, just as it was", async ({ page, context }) => {
   await open(page, "fixture=only-b&by=hand&week=A");
   await expect(title(page)).toHaveText("Fill in your week");
