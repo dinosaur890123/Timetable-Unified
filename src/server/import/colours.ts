@@ -5,7 +5,7 @@ import type { CellColour } from "./reading";
  * SUBJECT_PALETTE in src/lib/client/palette.ts: red, yellow, amber, olive, green, teal, cyan, stone, periwinkle, violet,
  * plum, pink.
  */
-const HUES = [26, 95, 60, 120, 150, 181, 220, null, 268, 297, 327, 358];
+export const HUES = [26, 95, 60, 120, 150, 181, 220, null, 268, 297, 327, 358];
 const STONE = 7;
 
 const CLOSEST: Record<CellColour, number | null> = {

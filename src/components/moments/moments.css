@@ -1,0 +1,10 @@
+/* The midnight moon. Always dark, whatever the theme: it's midnight. It covers the page but never catches a press. */
+.midnight { position: fixed; inset: 0; z-index: 70; background: #0c0b0f; color: #f4ebda; pointer-events: none; animation: midnight-in 500ms ease both; }
+.midnight[data-leaving] { opacity: 0; transition: opacity 750ms ease; }
+.midnight__sky, .midnight__sky canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.midnight__words { position: absolute; inset: 66% 1.5rem auto; display: grid; justify-items: center; gap: 0.625rem; text-align: center; }
+.midnight__headline { font-size: clamp(1.75rem, 4.4vw, 2.75rem); font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; animation: midnight-word 1100ms var(--ease-out) 1500ms both; }
+.midnight__detail { font-size: clamp(1rem, 1.5vw, 1.125rem); line-height: 1.5; color: #aaa49c; animation: midnight-word 1100ms var(--ease-out) 1950ms both; }
+@keyframes midnight-in { from { opacity: 0; } }
+@keyframes midnight-word { from { opacity: 0; } }
+html:has(.midnight:not([data-leaving])) { background: #0c0b0f; }

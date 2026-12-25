@@ -1,0 +1,5 @@
+.loader { animation: loader-in 200ms ease 200ms backwards; }
+.loader__arc { opacity: 0; animation: loader-pass 1s ease-out infinite; }
+@keyframes loader-in { from { opacity: 0; } }
+@keyframes loader-pass { 0% { opacity: 0; } 12% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .loader__arc { opacity: 0.35; animation: none; } .loader__arc:nth-of-type(2) { opacity: 1; } }

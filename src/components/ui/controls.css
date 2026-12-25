@@ -1,0 +1,15 @@
+/* Checkbox: the tick draws itself. Only the dash moves, and it's a few pixels long. */
+.check__box { transition: background-color 140ms, border-color 140ms, scale 260ms var(--ease-spring); }
+.check__tick { stroke-dasharray: 18; stroke-dashoffset: 18; transition: stroke-dashoffset 160ms var(--ease-out); }
+input:checked + .check__box { background: var(--accent); border-color: var(--accent); }
+input:checked + .check__box .check__tick { stroke-dashoffset: 0; }
+input:active + .check__box { scale: 0.86; }
+input:focus-visible + .check__box { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.switch__track { transition: background-color 180ms; }
+.switch__knob { transition: translate 260ms var(--ease-spring); }
+input:checked + .switch__track { background: var(--accent); }
+input:checked + .switch__track .switch__knob { translate: 1.125rem; }
+input:focus-visible + .switch__track { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+.segmented__pill { transition: translate 260ms var(--ease-spring); }
