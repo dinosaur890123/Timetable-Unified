@@ -13,7 +13,7 @@ const subjects: Subject[] = [
   { id: "geography", name: "Geography", short: "GEO", colour: 3 },
   { id: "sport", name: "Sport", short: "SPO", colour: 8 },
   { id: "assembly", name: "Assembly", short: "ASM", colour: 7 },
-  { id: "hive", name: "Hive", short: "HIV", colour: 2 },
+  { id: "hive", name: "Hive", short: "HIVE", colour: 2 },
 ];
 
 const people: Record<string, [string | null, string | null]> = {
