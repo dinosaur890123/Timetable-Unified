@@ -1,6 +1,5 @@
 "use client";
 
-import { domMax, LazyMotion, MotionConfig } from "motion/react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -47,15 +46,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }, [unfinished, path, router]);
 
   return (
-    <LazyMotion features={domMax} strict>
-      <MotionConfig reducedMotion="user">
-        {children}
-        {bundle && <Overlays />}
-        <ConfirmHost />
-        <Toaster />
-        <TooltipHost />
-      </MotionConfig>
-    </LazyMotion>
+    <>
+      {children}
+      {bundle && <Overlays />}
+      <ConfirmHost />
+      <Toaster />
+      <TooltipHost />
+    </>
   );
 };
 

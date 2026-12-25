@@ -9,6 +9,7 @@ import type { Week } from "@/lib/timetable/types";
 import { Segmented } from "../ui/Choices";
 import { cx } from "../ui/cx";
 import { PageHeader } from "../ui/Page";
+import { useMedia } from "../ui/useMedia";
 import { GapNotice } from "./GapNotice";
 import { useHotkeys } from "./hotkeys";
 import { openSubject } from "./ui-state";
@@ -57,7 +58,7 @@ const Pager = ({ cycle, week, onWeek, known, ...rest }: { cycle: CycleWeek[]; we
 
   const group = Math.floor(at / 5) * 5;
   return (
-    <div className="md:hidden">
+    <div>
       <div role="tablist" aria-label="Day" className="pager__days">
         <span ref={line} aria-hidden className="pager__line" />
         {pages.slice(group, group + 5).map(({ day }, i) => {
@@ -98,6 +99,7 @@ export const WeekScreen = () => {
   const context = useDayContext();
   const { tasks } = useBundle();
   const clock24 = useClock24();
+  const small = useMedia("(max-width: 767px)");
   const date = useToday();
   const minutes = useMinute();
   const cycle = useMemo(() => cycleAt(context, date), [context, date]);
@@ -132,10 +134,11 @@ export const WeekScreen = () => {
         }
       />
       <GapNotice view={{ gap, year, shown }} className="mb-6 max-md:mb-4" />
-      <div key={shown.week} className="page max-md:hidden">
-        <WeekGrid days={shown.days} known={known(shown)} clock24={clock24} now={now} due={due} onPick={pick} />
-      </div>
-      <Pager cycle={cycle} week={week} onWeek={setWeek} known={known} clock24={clock24} now={now} due={due} start={start?.date ?? null} />
+      {small ? (
+        <Pager cycle={cycle} week={week} onWeek={setWeek} known={known} clock24={clock24} now={now} due={due} start={start?.date ?? null} />
+      ) : (
+        <div key={shown.week} className="page"><WeekGrid days={shown.days} known={known(shown)} clock24={clock24} now={now} due={due} onPick={pick} /></div>
+      )}
     </div>
   );
 };

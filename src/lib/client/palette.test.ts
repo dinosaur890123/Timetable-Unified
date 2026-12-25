@@ -49,7 +49,7 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
       expect(contrast(fromOklch(solid), ground), `${colour.name} dot`).toBeGreaterThanOrEqual(3);
       for (const value of [fill, ink, solid]) for (const c of fromOklch(value)) expect(c).toBeGreaterThan(-0.002);
       const rule = subjects.slice(subjects.indexOf(`[data-subject="${i}"] {`), subjects.indexOf("}", subjects.indexOf(`[data-subject="${i}"] {`)));
-      for (const [name, value] of Object.entries({ fill, ink, solid })) expect(rule).toContain(`--${name}: var(--if-light, ${colour.light[name as "fill"]}) var(--if-dark, ${colour.dark[name as "fill"]})`), expect(value).toBeTruthy();
+      for (const name of ["fill", "ink", "solid"] as const) expect(rule).toContain(`--${name}: var(--if-light, ${colour.light[name]}) var(--if-dark, ${colour.dark[name]})`);
     });
   });
 });

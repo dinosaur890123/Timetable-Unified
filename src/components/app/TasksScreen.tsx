@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight, Trash2 } from "lucide-react";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, domMax, LazyMotion, MotionConfig } from "motion/react";
 import * as m from "motion/react-m";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Task } from "@/lib/api/contract";
@@ -114,7 +114,14 @@ const AllDone = ({ lit }: { lit: boolean }) => (
   </EmptyState>
 );
 
-export const TasksScreen = () => {
+/** The only page that needs motion's layout animations, so the only one that loads them. */
+export const TasksScreen = () => (
+  <LazyMotion features={domMax} strict>
+    <MotionConfig reducedMotion="user"><Tasks /></MotionConfig>
+  </LazyMotion>
+);
+
+const Tasks = () => {
   const { tasks } = useBundle();
   const date = useToday();
   const [editing, setEditing] = useState<string | null>(null);

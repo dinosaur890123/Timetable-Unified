@@ -51,7 +51,7 @@ const Class = ({ block, known, state, progress, clock24, tasks = [] }: { block: 
         )}
         {lesson?.teacher && <span className="day__teacher">{lesson.teacher}</span>}
       </span>
-      {room && <span className="day__room">{sayRoom(room) !== room && <span className="sr-only">Room </span>}{room}</span>}
+      {room && <span className={cx("day__room", room.length > 6 && "day__room--long")}>{sayRoom(room) !== room && <span className="sr-only">Room </span>}{room}</span>}
       {tasks.length > 0 && <ul className="day__tasks">{tasks.map((t) => <TaskLine key={t.id} task={t} />)}</ul>}
     </li>
   );
