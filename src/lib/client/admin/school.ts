@@ -257,3 +257,15 @@ export const usualBells = (school: SchoolData, years: number[]): BellSchedule[] 
 
 export const daysUsing = (school: SchoolData, scheduleId: string) => school.days.filter((d) => d.type === "bells" && d.scheduleId === scheduleId);
 export const sayWho = (years: number[] | null | undefined) => (years?.length ? sayYears(years) : "Everyone");
+
+const canonical = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(canonical)
+    : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && v !== null && v !== false).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, canonical(v)]))
+      : value;
+/** The same school, however it got there. A box ticked and unticked again isn't a change. */
+export const sameSchool = (a: SchoolData, b: SchoolData) => {
+  const tidy = (school: SchoolData) => JSON.stringify(canonical({ ...school, days: [...school.days].sort((x, y) => x.date.localeCompare(y.date) || JSON.stringify(canonical(x)).localeCompare(JSON.stringify(canonical(y)))) }));
+  return a === b || tidy(a) === tidy(b);
+};
