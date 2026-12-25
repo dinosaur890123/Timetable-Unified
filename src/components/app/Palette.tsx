@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Calendar, CircleCheckBig, CornerDownLeft, Plus, Search, Zap } from "lucide-react";
+import { ArrowRight, Calendar, CircleCheckBig, CornerDownLeft, ImageUp, Keyboard, LogOut, MessageSquare, Plus, Search, SunMoon, X, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { addTask, patchPrefs, removeTask, useAppState, useBundle, useClock24, useDayContext } from "@/lib/client/app";
@@ -9,13 +9,16 @@ import { relativeDay } from "@/lib/client/format";
 import { search, type Result } from "@/lib/client/search";
 import { resolveTheme } from "@/lib/client/theme-script";
 import { cx } from "../ui/cx";
-import { Kbd } from "../ui/Kbd";
+import { IconButton } from "../ui/IconButton";
 import { Modal } from "../ui/Modal";
 import { toast } from "../ui/Toast";
+import { TOUCH_ONLY, useMedia } from "../ui/useMedia";
 import { openQuickAdd } from "./quick-add-state";
 import { leave, PLACES } from "./Shell";
 import { SubjectDot } from "./SubjectTile";
 import { backToNow, goToDay, openSubject, setUi, useUi } from "./ui-state";
+
+const DOES: Record<string, LucideIcon> = { add: Plus, theme: SunMoon, feedback: MessageSquare, shortcuts: Keyboard, "sign-out": LogOut };
 
 const iconFor = (result: Result): ReactNode => {
   if (result.colour !== undefined) return <SubjectDot colour={result.colour} className="mx-1 size-2.5" />;
@@ -23,13 +26,16 @@ const iconFor = (result: Result): ReactNode => {
   switch (result.kind) {
     case "page": {
       const place = PLACES.find((p) => p.href === result.href);
-      return place ? <place.icon {...props} /> : <ArrowRight {...props} />;
+      return place ? <place.icon {...props} /> : result.href === "/import" ? <ImageUp {...props} /> : <ArrowRight {...props} />;
     }
     case "add-task": return <Plus {...props} />;
     case "task": return <CircleCheckBig {...props} />;
     case "day":
     case "lesson": return <Calendar {...props} />;
-    default: return <Zap {...props} />;
+    default: {
+      const Icon = result.kind === "action" ? DOES[result.action] : undefined;
+      return Icon ? <Icon {...props} /> : <ArrowRight {...props} />;
+    }
   }
 };
 
@@ -45,6 +51,7 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
   const [at, setAt] = useState(0);
   const typed = useDeferredValue(query);
   const list = useRef<HTMLDivElement>(null);
+  const touch = useMedia(TOUCH_ONLY);
   const dark = resolveTheme(user.prefs.theme) === "dark";
 
   const groups = useMemo(() => search(typed, {
@@ -54,10 +61,10 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
       { id: "add", label: "Add a task", words: "new homework todo" },
       { id: "theme", label: dark ? "Use the light theme" : "Use the dark theme", words: "dark light theme mode appearance" },
       { id: "feedback", label: "Send feedback", words: "problem idea bug report" },
-      { id: "shortcuts", label: "Keyboard shortcuts", words: "keys help" },
+      ...(touch ? [] : [{ id: "shortcuts", label: "Keyboard shortcuts", words: "keys help" }]),
       { id: "sign-out", label: "Sign out", words: "log out leave" },
     ],
-  }), [typed, context, tasks, clock24, date, minutes, user.role, dark]);
+  }), [typed, context, tasks, clock24, date, minutes, user.role, dark, touch]);
   const flat = groups.flatMap((g) => g.results);
   const chosen = Math.min(at, flat.length - 1);
 
@@ -114,7 +121,7 @@ const Box = ({ start, close }: { start: string; close: () => void }) => {
           autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go"
           className="h-14 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-fg-3"
         />
-        <button type="button" onClick={close} className="press hit rounded-lg md:hidden" aria-label="Close"><Kbd>Esc</Kbd></button>
+        <IconButton label="Close" onClick={close} className="-mr-2 md:hidden"><X size={18} /></IconButton>
       </div>
       <div ref={list} id="results" role="listbox" aria-label="Results" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {groups.map((group, g) => (

@@ -141,7 +141,7 @@ export const TodayScreen = () => {
           <h1 className="text-title font-semibold text-balance max-md:text-[1.75rem] max-md:leading-8.5">{view.title}</h1>
           <p className="mt-1 text-fg-2 tabular-nums">{view.subtitle}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5 pt-1 max-md:-mr-2">
+        <div className="flex shrink-0 items-center gap-0.5 -mr-2.5 pt-1">
           {away2 && <Button size="sm" variant="ghost" onClick={back} className="mr-1">Today</Button>}
           <IconButton label="Previous day" keys="←" onClick={() => step(-1)}><ChevronLeft size={20} /></IconButton>
           <IconButton label="Next day" keys="→" onClick={() => step(1)}><ChevronRight size={20} /></IconButton>

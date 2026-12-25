@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
+/** Nothing but a finger to use it with, so there's no point talking about keys. */
+export const TOUCH_ONLY = "(hover: none) and (pointer: coarse)";
+
 /** Whether a media query matches. For behaviour: use CSS for how things look. */
 export const useMedia = (query: string) =>
   useSyncExternalStore(

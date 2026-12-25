@@ -21,6 +21,7 @@ import { Field, Input } from "../ui/Field";
 import { Dialog } from "../ui/Modal";
 import { PageHeader, Row, Section } from "../ui/Page";
 import { toast } from "../ui/Toast";
+import { TOUCH_ONLY, useMedia } from "../ui/useMedia";
 import { useInstall } from "./install";
 import { leave } from "./Shell";
 import { setUi } from "./ui-state";
@@ -201,6 +202,7 @@ const Account = () => {
 
 const Help = () => {
   const { how, ask } = useInstall();
+  const touch = useMedia(TOUCH_ONLY);
   return (
     <Section title="Help">
       <Row label="Something wrong or missing?" hint="Bells and term dates are kept up to date by hand, so say if they’re off.">
@@ -211,7 +213,7 @@ const Help = () => {
           {how === "ask" && <Button size="sm" onClick={ask}>Install</Button>}
         </Row>
       )}
-      <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => setUi({ shortcuts: true })}>Show</Button></Row>
+      {!touch && <Row label="Keyboard shortcuts"><Button size="sm" onClick={() => setUi({ shortcuts: true })}>Show</Button></Row>}
       <Row label="Privacy" hint="What’s kept, and why."><Link href="/privacy" className="hit font-medium text-accent-ink underline-offset-4 hover:underline">Read it</Link></Row>
     </Section>
   );

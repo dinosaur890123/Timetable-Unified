@@ -66,7 +66,7 @@ export const QuickAdd = ({ subjectId = null, autoFocus, onAdded, quiet }: { subj
       <div className={cx("grid transition-[grid-template-rows,opacity] duration-200", open ? "grid-rows-[1fr] opacity-100" : "pointer-events-none grid-rows-[0fr] opacity-0")} inert={!open || undefined}>
         <div className="min-h-0 overflow-hidden">
           <div className="flex flex-wrap items-center gap-2 px-0.5 pt-3 pb-1">
-            <span className={cx("max-w-full truncate pr-1 pl-3.5 font-medium", !ready && "text-fg-3")} aria-live="polite">{ready ? parsed.title : "Task"}</span>
+            <span className={cx("max-w-full truncate pr-1 pl-3.5 font-medium max-md:basis-full", !ready && "text-fg-3")} aria-live="polite">{ready ? parsed.title : "Task"}</span>
             <SubjectChip value={chosen?.id ?? null} onChange={setSubject} />
             <DueChip value={when} subject={chosen} onChange={setDue} />
           </div>
