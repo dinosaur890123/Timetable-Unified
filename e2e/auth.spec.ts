@@ -165,6 +165,14 @@ test.describe("signing in", () => {
     });
   }
 
+  test("a link opened somewhere else says why it's asking", async ({ page }) => {
+    await serve(page, { "sign-in/email": session });
+    await page.goto("/sign-in?confirm=1");
+    await expect(page.getByText("Sign in here to confirm your email.")).toBeVisible();
+    await signIn(page);
+    await page.waitForURL("**/today");
+  });
+
   test("Google shows up only when it's offered, and goes where the server says", async ({ page }) => {
     const sent = await serve(page, { "sign-in/social": { json: { url: "/today?from=google", redirect: true } } }, { google: true, signups: true });
     await page.goto("/sign-in?next=/week");

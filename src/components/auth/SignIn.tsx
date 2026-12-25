@@ -40,7 +40,10 @@ const SignInForm = ({ google, email, onUnconfirmed }: { google: boolean; email: 
   const [tried, setTried] = useState(false);
   const { formProps, noteRef, errors, note, busy, run, onSubmit } = useAuthForm(FIELDS, { signingIn: true });
   const [withGoogle, setWithGoogle] = useState(false);
-  const googleError = tried ? null : new URLSearchParams(query).get("error");
+  const params = new URLSearchParams(query);
+  const googleError = tried ? null : params.get("error");
+  // They opened the link in their email somewhere they hadn't signed up. Their password finishes the job.
+  const confirming = params.has("confirm");
 
   const send = onSubmit(async ({ email, password }) => {
     setTried(true);
@@ -52,7 +55,10 @@ const SignInForm = ({ google, email, onUnconfirmed }: { google: boolean; email: 
   });
 
   return (
-    <Step title="Sign in." lead={<>New here? <Link href={withNext("/sign-up", query)}>Create an account</Link></>}>
+    <Step
+      title="Sign in."
+      lead={confirming ? "Sign in here to confirm your email." : <>New here? <Link href={withNext("/sign-up", query)}>Create an account</Link></>}
+    >
       <form {...formProps} onSubmit={send} className="auth-form">
         <Field
           name="email" label="Email" type="email" inputMode="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}

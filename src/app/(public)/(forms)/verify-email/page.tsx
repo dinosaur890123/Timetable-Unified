@@ -4,7 +4,7 @@ import { VerifyEmail, type VerifyStep } from "@/components/auth/VerifyEmail";
 export const metadata: Metadata = {
   title: "Confirm your email",
   robots: { index: false },
-  referrer: "strict-origin",
+  referrer: "same-origin",
 };
 
 export default async function VerifyEmailPage({ searchParams }: PageProps<"/verify-email">) {

@@ -15,8 +15,11 @@
   letter-spacing: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: auto;
 }
-html:has(.lp-stage) { background: #171411; color-scheme: dark; }
+/* The app sizes and colours the whole document for itself. These pages start from the browser's own settings instead. */
+html:has(.lp-stage) { background: #171411; color-scheme: dark; font-size: 100%; scrollbar-color: auto; }
+html:has(.lp-stage) body { background: none; }
 
 /* On bigger screens the page is drawn larger than its CSS sizes, so it stays soft and roomy instead of tiny. The canvas
    sits outside this: it measures the screen itself. */

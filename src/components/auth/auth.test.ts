@@ -69,11 +69,14 @@ describe("what people are told", () => {
 
   it("explains Google in plain words", () => {
     expect(explainGoogle("account_not_linked").text).toMatch(/password/);
+    expect(explainGoogle("SIGNUPS_CLOSED").text).toMatch(/closed/);
+    expect(explainGoogle("ACCOUNT_DISABLED").text).toMatch(/turned off/);
     expect(explainGoogle("access_denied").text).toMatch(/didn’t finish/);
   });
 
   it("checks fields before sending them", () => {
     expect(checkField("name", "  ")).toBeTruthy();
+    expect(checkField("name", "x".repeat(41))).toBeTruthy();
     expect(checkField("email", "ada@example")).toBeTruthy();
     expect(checkField("email", " ada@example.com ")).toBeUndefined();
     expect(checkField("password", "1234567")).toBeTruthy();

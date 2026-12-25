@@ -4,6 +4,7 @@ export type Field = "name" | "email" | "password";
 /** What to tell someone, and the field it's about if there is one. */
 export type Message = { text: string; field?: Field; action?: "sign-in" | "reset" };
 
+export const MAX_NAME = 40;
 export const MIN_PASSWORD = 8;
 export const MAX_PASSWORD = 128;
 
@@ -26,7 +27,9 @@ export const explain = ({ code, status, retryAfter }: Problem, online = true): M
     case "USER_ALREADY_EXISTS":
     case "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": return { text: "That email already has an account.", field: "email", action: "sign-in" };
     case "EMAIL_ALREADY_VERIFIED": return { text: "That email is already confirmed. You can sign in.", action: "sign-in" };
-    case "BANNED_USER": return { text: "This account has been turned off. If that seems wrong, email synchron.work@gmail.com." };
+    case "INVALID_NAME": return { text: `Use up to ${MAX_NAME} characters.`, field: "name" };
+    case "ACCOUNT_DISABLED": return { text: "This account has been turned off. If that seems wrong, email synchron.work@gmail.com." };
+    case "EMAIL_UNAVAILABLE": return { text: "We can’t send emails right now. Try again a bit later." };
   }
   return { text: "Something went wrong at our end. Try again in a minute." };
 };
@@ -37,6 +40,7 @@ export const signupsAreClosed = ({ code }: Problem) => /SIGN[_-]?UPS?\b|SIGN[_-]
 /** Google sends people back to /sign-in with `?error=` when it doesn't work out. */
 export const explainGoogle = (code: string): Message => {
   if (/account_not_linked|unable_to_link/i.test(code)) return { text: "That email already has an account with a password. Sign in with it instead." };
+  if (/account_disabled/i.test(code)) return explain({ code: "ACCOUNT_DISABLED", status: 403, retryAfter: 0 });
   if (/sign_?up/i.test(code)) return { text: "Sign-ups are closed at the moment, so there’s no account to sign in to." };
   return { text: "Google sign-in didn’t finish. Try again, or use your email." };
 };
@@ -47,7 +51,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const checkField = (field: Field, value: string, signingIn = false): string | undefined => {
   if (field === "name") {
     if (!value.trim()) return "Enter your first name.";
-    if (value.trim().length > 60) return "Use 60 characters or fewer.";
+    if (value.trim().length > MAX_NAME) return `Use up to ${MAX_NAME} characters.`;
   }
   if (field === "email") {
     if (!value.trim()) return "Enter your email.";
