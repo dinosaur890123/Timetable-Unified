@@ -1,0 +1,98 @@
+/* What every signed-out page stands on. Three colours, all from the logo: its cream, its ink and its one blue arc.
+   Nothing in here reaches the app: it's all under .lp-stage, which only the (public) layout draws. */
+.lp-stage {
+  --lp-fg: #f4ebda;
+  --lp-ground: #171411;
+  --lp-blue: #58b4f5;
+  --lp-soft: color-mix(in oklab, var(--lp-fg) 66%, var(--lp-ground));
+  --ui-scale: 1;
+  --lp-vh: calc(100dvh / var(--ui-scale, 1));
+  position: relative;
+  isolation: isolate;
+  background: var(--lp-ground);
+  color: var(--lp-fg);
+  font: 400 16px/1.5 var(--font-geist-sans, "Geist"), "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: auto;
+}
+/* The app sizes and colours the whole document for itself. These pages start from the browser's own settings instead. */
+html:has(.lp-stage) { background: #171411; color-scheme: dark; font-size: 100%; scrollbar-color: auto; }
+html:has(.lp-stage) body { background: none; }
+
+/* On bigger screens the page is drawn larger than its CSS sizes, so it stays soft and roomy instead of tiny. The canvas
+   sits outside this: it measures the screen itself. */
+@media (min-width: 1280px) and (min-height: 760px) { .lp-stage { --ui-scale: 1.04; } }
+@media (min-width: 1440px) and (min-height: 820px) { .lp-stage { --ui-scale: 1.08; } }
+@media (min-width: 1680px) and (min-height: 940px) { .lp-stage { --ui-scale: 1.14; } }
+@media (min-width: 1920px) and (min-height: 1040px) { .lp-stage { --ui-scale: 1.2; } }
+@media (min-width: 2400px) and (min-height: 1300px) { .lp-stage { --ui-scale: 1.32; } }
+.lp-stage :is(.lp, .auth) { zoom: var(--ui-scale); }
+
+.lp-field { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.lp-field canvas { display: block; width: 100%; height: 100%; }
+
+.lp-soft { color: var(--lp-soft); }
+.lp-wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
+
+/* It leaves with the page if a small screen has to scroll. The dots stay put behind. */
+.lp-header { position: absolute; inset: 0 0 auto; z-index: 20; }
+.lp-header > .lp-wrap { display: flex; height: 64px; align-items: center; justify-content: space-between; gap: 16px; }
+.lp-brand {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.lp-brand img { display: block; width: 28px; height: 28px; flex-shrink: 0; border-radius: 10px; }
+.lp-brand > span:last-child { white-space: nowrap; font-size: 17px; font-weight: 600; letter-spacing: -0.025em; }
+
+.lp-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding-inline: 24px;
+  border-radius: 999px;
+  background: var(--lp-fg);
+  color: var(--lp-ground);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.lp-button svg { transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
+.lp-button:hover svg { transform: translateX(4px); }
+
+.lp-footer {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 24px;
+  color: var(--lp-soft);
+  font-size: 13px;
+}
+.lp-footer nav { display: flex; align-items: center; gap: 24px; }
+.lp-footer a { display: inline-flex; min-height: 44px; align-items: center; }
+.lp-footer__words { display: flex; flex-wrap: wrap; column-gap: 24px; }
+
+/* Everything pressable gives by a pixel. */
+.lp-stage :is(a, button):not(:disabled) {
+  transition: translate 110ms cubic-bezier(.2, .7, .2, 1);
+  transition-property: translate, color, background-color, border-color, opacity;
+}
+.lp-stage :is(a, button):not(:disabled):active { translate: 0 1px; }
+.lp-stage :is(a, button, [role="slider"]):focus-visible { outline: 2px solid var(--lp-blue); outline-offset: 4px; }
+.lp-stage ::selection { background: #1e4466; color: #eaf5ff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-stage :is(*, *::before, *::after) { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}
+
+/* For screen readers only. */
+.lp-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
