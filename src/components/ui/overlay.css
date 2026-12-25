@@ -55,11 +55,12 @@ html:has(dialog[data-open]) { background: var(--scrimmed); }
   .modal--palette { margin-top: 0.75rem; max-height: calc(100dvh - 1.5rem); }
 }
 
+/* In a layer, so a panel can have padding of its own. */
+@layer base { .pop { padding: 0; } }
 .pop {
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 0;
   border: 0;
   z-index: 65;
   color: var(--fg);

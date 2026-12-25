@@ -228,7 +228,7 @@ test("settings apply at once and last", async ({ page }) => {
   await page.getByLabel("Name").press("Enter");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await expect(page.getByRole("button", { name: "Immy, your account" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Your account: Immy/ })).toBeVisible();
   await expect(page.getByRole("link", { name: "Replace week A" })).toHaveAttribute("href", "/import?week=A");
 });
 

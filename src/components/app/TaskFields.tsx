@@ -6,6 +6,7 @@ import { useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
 import { listTime, relativeDay, shortDate } from "@/lib/client/format";
 import { nextLessonOf } from "@/lib/client/parse-task";
+import { dueSlot } from "@/lib/client/tasks";
 import { resolveDay, type Context } from "@/lib/timetable/engine";
 import { addDays, weekdayOf } from "@/lib/timetable/time";
 import type { Subject } from "@/lib/timetable/types";
@@ -17,9 +18,9 @@ export type Due = { due: string | null; dueSlotId: string | null };
 export const NO_DUE: Due = { due: null, dueSlotId: null };
 
 /** "Friday, Period 2" */
-export const sayDue = (context: Context, { due, dueSlotId }: Due, today: string): string | null => {
+export const sayDue = (context: Context, { due, dueSlotId, subjectId }: Due & { subjectId: string | null }, today: string): string | null => {
   if (!due) return null;
-  const slot = dueSlotId ? resolveDay(context, due).slots.find((s) => s.id === dueSlotId) : null;
+  const slot = dueSlot(context, { due, dueSlotId, subjectId });
   return slot ? `${relativeDay(due, today)}, ${slot.label}` : relativeDay(due, today);
 };
 
@@ -64,7 +65,7 @@ export const DueChip = ({ value, subject, onChange }: { value: Due; subject: Sub
     { label: "Tomorrow", detail: shortDate(addDays(today, 1)), due: on(addDays(today, 1)) },
     { label: "Next Monday", detail: shortDate(monday), due: on(monday) },
   ];
-  const label = sayDue(context, value, today);
+  const label = sayDue(context, { ...value, subjectId: subject?.id ?? null }, today);
   return (
     <Popover
       label="Due" className="w-72 p-1.5"

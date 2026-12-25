@@ -1,0 +1,92 @@
+/* Landing page: one screen. */
+.lp { position: relative; display: flex; flex-direction: column; min-height: var(--lp-vh); }
+
+.lp-main {
+  display: grid;
+  flex: 1 1 0%;
+  align-content: center;
+  align-items: center;
+  gap: 28px 48px;
+  padding-block: 80px 8px;
+}
+.lp-copy { order: 2; }
+.lp-h1 { font-size: clamp(2.75rem, 6vw, 5.5rem); font-weight: 600; letter-spacing: -0.045em; line-height: 0.98; text-wrap: balance; }
+.lp-lead { max-width: 34rem; margin-top: 20px; font-size: clamp(1rem, 1.25vw, 1.125rem); line-height: 1.5; color: var(--lp-soft); text-wrap: pretty; }
+.lp-action { margin-top: 28px; }
+.lp-action > span { position: relative; display: inline-flex; }
+.lp-note { max-width: 34rem; margin-top: 16px; color: var(--lp-soft); font-size: 13px; line-height: 1.625; }
+/* The link is small, so what you can press reaches well past the word. */
+.lp-note a { position: relative; color: var(--lp-fg); font-weight: 500; }
+.lp-note a::after { content: ""; position: absolute; inset: -12px -10px; }
+
+/* The page arrives while the dots assemble. Everything here follows --lp-t, from 0 to 1.
+   Big words are spelled out by dots and harden from left to right; small ones come into focus. */
+/* Tight tracking and tails reach outside the text's own box, so the box is let out for them. */
+.lp-type { display: block; padding: .14em .1em; margin: -.14em -.1em; }
+.lp[data-arriving] .lp-type {
+  --edge: calc((var(--lp-t) - .5) * 460%);
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 28%), transparent var(--edge));
+  mask-image: linear-gradient(90deg, #000 calc(var(--edge) - 28%), transparent var(--edge));
+}
+.lp-in {
+  --p: clamp(0, (var(--lp-t) - var(--at, .5)) * 5, 1);
+  opacity: calc(var(--p) * var(--p) * (3 - 2 * var(--p)));
+}
+.lp[data-arriving] .lp-in { filter: blur(calc((1 - var(--p)) * (1 - var(--p)) * 14px)); }
+
+/* Coming back from another page, the ring is already here. The words just fade in as it glides over. */
+.lp[data-returning] .lp-main { animation: lp-return 600ms ease-out backwards; }
+@keyframes lp-return { from { opacity: 0; } }
+
+/* Until the script that runs all this is ready, hold the dark over the first paint, so the words don't show, vanish and
+   come back. It lets go by itself if that never happens. */
+html[data-intro]::after { content: ""; position: fixed; inset: 0; z-index: 9999; background: #171411; animation: lp-intro-hold 4s step-end forwards; }
+@keyframes lp-intro-hold { to { visibility: hidden; } }
+
+/* The dial */
+/* As tall as fits between the header and the footer, so the page never needs to scroll for it. */
+.lp-dial { position: relative; order: 1; justify-self: center; width: min(100%, calc(var(--lp-vh) - 136px)); aspect-ratio: 1; }
+.lp-dial__track { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp-dial__track circle {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 19;
+  pointer-events: stroke;
+  cursor: grab;
+  touch-action: none;
+}
+.lp-dial__track circle:active { cursor: grabbing; }
+.lp-dial__slider { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+.lp-dial__knob {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--lp-fg);
+  pointer-events: none;
+}
+.lp-dial__face { position: absolute; inset: 18%; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.lp-dial__period {
+  font-size: clamp(1.5rem, 2.8vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+/* Press the logo three times. */
+.lp-mark { display: grid; flex-shrink: 0; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 10px; background: #edebe5; padding: 6px; }
+.lp-mark span { width: 6px; height: 6px; border-radius: 2px; background: #252422; }
+
+@media (max-width: 1023px) {
+  .lp-dial { width: min(88vw, calc(var(--lp-vh) * 0.46)); }
+  .lp-dial__period { font-size: clamp(1.15rem, calc(var(--lp-vh) * 0.036), 2rem); }
+}
+@media (min-width: 1024px) {
+  .lp-main { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding-block: 64px 0; }
+  .lp-copy { order: 1; }
+  .lp-lead { margin-top: 28px; }
+  .lp-action { margin-top: 36px; }
+  .lp-dial { order: 2; justify-self: end; }
+}

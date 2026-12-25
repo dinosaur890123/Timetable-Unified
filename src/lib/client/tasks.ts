@@ -1,6 +1,7 @@
 import type { Task } from "@/lib/api/contract";
 import { resolveDay, type Context } from "@/lib/timetable/engine";
 import { addDays, weekdayOf } from "@/lib/timetable/time";
+import type { Lesson } from "@/lib/timetable/types";
 
 /** Sorting out the task list. Pure. */
 
@@ -36,21 +37,34 @@ export const groupTasks = (tasks: Task[], today: string, keep: ReadonlySet<strin
 export const doneTasks = (tasks: Task[], keep: ReadonlySet<string> = new Set()) =>
   tasks.filter((t) => t.doneAt && !keep.has(t.id)).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
 
-/** What's due on one day: tied to a class, or just that day. */
-export const tasksOn = (tasks: Task[], date: string, slotIds: Set<string>) => {
-  const due = tasks.filter((t) => t.due === date).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+type Slot = { id: string; ids?: string[]; start: number; lesson: Lesson | null };
+
+/**
+ * The class a task belongs to on the day it's due. It remembers a slot, but a timetable can be replaced or its weeks swapped after a
+ * task was written down, so a slot only counts while the task's own subject is in it. Otherwise it goes with that subject's
+ * lesson that day, and if there isn't one it's only due that day.
+ */
+export const slotFor = <S extends Slot>(task: Pick<Task, "subjectId" | "dueSlotId">, slots: S[]): S | null => {
+  const kept = task.dueSlotId ? slots.find((s) => s.id === task.dueSlotId || s.ids?.includes(task.dueSlotId!)) : undefined;
+  if (!task.subjectId) return kept ?? null;
+  return kept?.lesson?.subjectId === task.subjectId ? kept : (slots.find((s) => s.lesson?.subjectId === task.subjectId) ?? null);
+};
+
+/** What's due on one day: with a class, by its slot's id, or just that day. */
+export const tasksOn = (tasks: Task[], date: string, slots: Slot[]) => {
   const bySlot = new Map<string, Task[]>();
   const loose: Task[] = [];
-  for (const task of due) {
-    if (task.dueSlotId && slotIds.has(task.dueSlotId)) bySlot.set(task.dueSlotId, [...(bySlot.get(task.dueSlotId) ?? []), task]);
+  for (const task of tasks.filter((t) => t.due === date).sort((a, b) => order(a.createdAt, b.createdAt))) {
+    const slot = slotFor(task, slots);
+    if (slot) bySlot.set(slot.id, [...(bySlot.get(slot.id) ?? []), task]);
     else loose.push(task);
   }
   return { bySlot, loose };
 };
 
-/** The start of the class a task is for, or null when it's only due that day. */
-export const dueStart = (context: Context, task: Task) =>
-  task.due && task.dueSlotId ? (resolveDay(context, task.due).slots.find((s) => s.id === task.dueSlotId)?.start ?? null) : null;
+/** The class a task is for, or null when it's only due that day. */
+export const dueSlot = (context: Context, task: Pick<Task, "due" | "subjectId" | "dueSlotId">) => (task.due && task.dueSlotId ? slotFor(task, resolveDay(context, task.due).slots) : null);
+export const dueStart = (context: Context, task: Task) => dueSlot(context, task)?.start ?? null;
 
 export const isOverdue = (context: Context, task: Task, now: { date: string; minutes: number }) => {
   if (!task.due || task.doneAt) return false;

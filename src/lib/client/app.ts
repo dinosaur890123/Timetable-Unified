@@ -31,8 +31,10 @@ export const store = createStore({
   onCleared: () => leaveFor("/"),
 });
 
-const REFRESH_AFTER = 60_000;
-const REFRESH_EVERY = 5 * 60_000;
+// Seldom, because every refresh wakes the database, and a free one only has so many hours in a month. What a student changes is
+// sent as they change it. This is only for things that change somewhere else.
+const REFRESH_AFTER = 5 * 60_000;
+const REFRESH_EVERY = 30 * 60_000;
 
 /** Runs the store for as long as the app is open. */
 export const runStore = () => {

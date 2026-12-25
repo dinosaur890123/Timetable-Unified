@@ -8,7 +8,6 @@
 .week__head { display: flex; align-items: baseline; gap: 0.4375rem; height: 2.25rem; padding-left: 0.125rem; font-size: var(--text-body); line-height: 1.375rem; }
 .week__note { width: 100%; font-size: var(--text-micro); line-height: 1rem; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .week--notes .week__head { height: 3.5rem; flex-wrap: wrap; align-content: flex-start; row-gap: 0; }
-[data-off] > .week__column { opacity: 0.38; }
 .week__date { color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .week__day[data-today] .week__head, .week__day[data-today] .week__date { color: var(--accent-ink); }
 .week__column { position: relative; height: calc(var(--m) * var(--long)); }
@@ -39,6 +38,11 @@ button.week__block:active { scale: 0.985; }
 .week__block--empty { background: none; color: var(--fg-3); box-shadow: inset 0 0 0 1px var(--line); }
 .week__block--empty .week__name { font-size: var(--text-small); font-weight: 400; }
 button.week__block--empty:hover { background: var(--wash); }
+/* No school that day: what would have been on, as an outline. */
+[data-off] .week__block { --ink: var(--fg-3); background: none; color: var(--fg-3); box-shadow: inset 0 0 0 1px var(--line); }
+[data-off] button.week__block:hover { background: var(--wash); }
+[data-off] .week__block .week__due { background: var(--wash-2); color: var(--fg-2); }
+
 /* What's on now is turned inside out, and fills from the top as it goes. */
 .week__block--now { background: color-mix(in oklab, var(--ink) 86%, var(--fill)); color: var(--fill); isolation: isolate; }
 .week__block--now::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); transform: scaleY(var(--progress)); transform-origin: top; transition: transform 1s linear; }
