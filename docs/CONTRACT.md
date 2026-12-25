@@ -20,6 +20,11 @@ Mutating routes check the `Origin` header.
 | `GET /api/account/export` | Everything held about the student, as a JSON download | | file |
 | `DELETE /api/account` | Deletes the account and everything with it | `{ confirm: "DELETE" }` | `204` |
 
+Signing up, in and out keeps Better Auth's own format, `{ code, message }`. Besides its codes there are `SIGNUPS_CLOSED`,
+`ACCOUNT_DISABLED`, `EMAIL_UNAVAILABLE`, `INVALID_NAME`, `TOO_LARGE` and `NOT_SET_UP`. Google comes back to `errorCallbackURL` with the
+same codes in `?error=`. The link in a verification email signs in the browser that signed up and goes to `callbackURL`. In any other
+browser it goes to `/sign-in?confirm=1`, where the right password finishes confirming the address.
+
 ## Admin (role `admin`, otherwise `403`). Every change is written to the audit log.
 
 | Route | Does | Body | Returns |
