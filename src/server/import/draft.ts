@@ -126,7 +126,7 @@ export const slotFromId = (printed: string | null, schedule: BellSchedule): Bell
   if (!text) return null;
   const find = (id: string) => schedule.slots.find((slot) => slot.id.toUpperCase() === id);
   const number = /^(?:P|PD|PER|PERIOD)?\.?\s*(\d{1,2})$/.exec(text)?.[1];
-  if (/^(ROLL ?CALL|HOME ?ROOM|TUTOR|HIVE)$/.test(text)) return schedule.slots.find((slot) => slot.kind === "home") ?? null;
+  if (/^(ROLL ?CALL|HOME ?ROOM|TUTOR)$/.test(text)) return schedule.slots.find((slot) => slot.kind === "home") ?? null;
   return find(text) ?? (number ? find(String(Number(number))) : undefined) ?? schedule.slots.find((slot) => slot.label.toUpperCase() === text) ?? null;
 };
 
@@ -255,6 +255,7 @@ const agree = (looks: Placed[][], schedule: BellSchedule, issues: Issues): Place
       issues.add("subject", `There might be ${brief(first.name)} here, but we couldn't be sure. Check this period.`, first);
       return [];
     }
+    if (seen.length * 2 === looks.length) issues.add("subject", "We only half saw this one. Check the class.", first);
     const [name, otherNames] = vote(seen.map((look) => look.name), subjectId);
     if (otherNames.length) issues.add("subject", `This could be ${either([name, ...otherNames])}. Check the class.`, first);
     // What another look called a different class says nothing about this one's teacher or room.

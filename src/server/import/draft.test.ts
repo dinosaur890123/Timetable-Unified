@@ -255,6 +255,10 @@ describe("comparing several looks", () => {
     expect(at(draft, 1, "4")).toBeUndefined();
     expect(draft.issues).toMatchObject([{ weekday: 1, slotId: "4", field: "subject" }]);
     expect(at(draftOf([sheet([]), look({}), look({})]), 1, "4")).toBeTruthy();
+    // With only two looks there's no majority, so it's kept and pointed at.
+    const split = draftOf([sheet([]), look({})]);
+    expect(at(split, 1, "4")).toBeTruthy();
+    expect(messages(split)).toEqual(["We only half saw this one. Check the class."]);
   });
   it("doesn't judge colours by a look without any", () => {
     const grey = { ...look({ colour: "grey" }), cells: look({ colour: "grey" }).cells.map((c) => ({ ...c, colour: "grey" as const })) };
