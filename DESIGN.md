@@ -4,7 +4,8 @@ A timetable students open between classes, many times a day, mostly for a few se
 plain to read, nicely made, and worth looking at when nothing is happening.
 
 Tokens are in `src/app/globals.css` and `src/app/subjects.css`. Components are in `src/components/ui` (anywhere) and
-`src/components/app` (knows about timetables). In development, `/kit` shows them all in both themes.
+`src/components/app` (knows about timetables). In development, `/kit` shows them in both themes, and
+[Working on it](#working-on-it) says how to see every state of every page.
 
 ## Principles
 
@@ -24,13 +25,14 @@ Tokens are in `src/app/globals.css` and `src/app/subjects.css`. Components are i
 | Token (`bg-`, `text-`, `border-`) | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `ground` | `#171411` warm ink | `#f7f1e6` warm paper | The page and the sidebar |
-| `sunken` | `#110f0d` | `#efe7d9` | A well: segmented track, code, table header |
+| `sunken` | `#110f0d` | `#efe7d9` | A well, for something set into the page such as a picture waiting to be read |
 | `raised` | `#211d19` | `#fffcf6` | Dialogs, sheets, menus, toasts, inputs |
 | `fg` | `#f4ebda` cream | `#171411` | Text that answers. Also the primary button's fill |
 | `fg-2` | `#ada69a` 7.6:1 | `#56524d` 6.9:1 | Supporting text |
 | `fg-3` | `#979186` 5.9:1 | `#635f59` 5.6:1 | Times, hints, finished classes. The quietest text there is |
 | `line` | cream 11% | ink 12% | Hairlines |
-| `edge` | `#676159` 3.0:1 | `#99948d` 2.7:1 | Borders of inputs, checkboxes and switches |
+| `edge` | `#716b62` 3.5:1 | `#8d8880` 3.1:1 | Borders of inputs, checkboxes and switches |
+| `thumb` | `#3c362f` | `#fffcf6` | The part of a control that slides |
 | `wash`, `wash-2` | cream 5%, 10% | ink 5%, 9% | Hover, then pressed or selected |
 | `accent` | per accent | per accent | Marks and fills: the lit arc, a switch that's on, the now line |
 | `accent-ink` | per accent | per accent | The same colour as readable text, and the focus ring |
@@ -43,7 +45,7 @@ Settings, set with `data-accent` on `<html>`. The accent means *live* or *chosen
 on `ground`, so the accent never has to shout. Every `accent` is at least 3:1 on the ground and every `accent-ink` at least 4.5:1.
 
 **Themes.** `data-theme="light"` or `"dark"` on `<html>`, set before the first paint by the only inline script
-(`src/lib/client/theme-script.ts`). Both tokens and subjects also work on any element, which is how the previews are drawn.
+(`src/lib/client/theme-script.ts`). Both attributes work on any element, inside either theme, which is how `/kit` shows two at once.
 
 ### The twelve subject colours
 
@@ -100,11 +102,11 @@ very large windows scale the root (17, 18, then 20px) so the app fills them inst
 | Width | Navigation | Page |
 | --- | --- | --- |
 | under 768 | Tab bar at the bottom, over the safe area | One column, 20px sides |
-| 768 to 1023 | Rail, 80px, icon over label | One column, 40px sides |
+| 768 to 1023 | Rail, 80px, icon over label | One column, 40px sides. The week is a grid from here up |
 | 1024 and up | Sidebar, 240px, on the page's own ground behind a hairline | 56px sides, up to 1120px, from the left |
 
-`PageHeader` gives every page the same top: title, one line under it, actions on the right. Content is left-aligned. Text columns
-stop at 640px. Tables and the week grid can use the whole width.
+A page is a `.wrap` (or `.wrap wrap--wide` for a table or a grid) starting with a `PageHeader`: title, one line under it, actions on the
+right. Content is left-aligned. Text columns stop at 640px.
 
 ## Components
 
@@ -114,15 +116,15 @@ off), disabled (45%, and say why nearby if it isn't obvious), busy (label stays,
 | Component | Notes |
 | --- | --- |
 | `Button` | `primary` (one per view), `secondary` (wash), `ghost`, `danger`. `size="lg"` for the end of a flow. `busy` shows the arcs beside the label. `href` makes it a link |
-| `IconButton` | Needs a `label`. Shows it as a tooltip, with `keys` if there's a shortcut |
+| `IconButton` | Needs a `label`. Shows it as a tooltip, with `keys` if there's a shortcut. `tip(label, keys)` does the same for anything |
 | `Field`, `Input`, `Textarea`, `Select` | `Field` joins the label, hint and error. 16px on phones so iOS doesn't zoom. `Select` is the native one |
 | `Checkbox`, `Switch`, `Segmented`, `Choice` | `Switch` acts at once, `Checkbox` waits for a button (or is a task). `Segmented` is for 2 to 4 short options, `Choice` for a few that need explaining |
 | `Dialog` | For a decision. Comes up as a sheet on phones |
 | `Sheet` | For looking at one thing without leaving the page. Right on desktop, bottom on phones, where it can be pulled down |
-| `Confirm` | `await confirm({ title, body, action, danger })`. Say what will be lost |
+| `confirm()` | `await confirm({ title, body, action, danger })`. Say what will be lost |
 | `Popover`, `Menu` | Anchored, flips to fit. `Menu` has arrow keys and typeahead |
 | `toast()` | One line, with an optional action such as Undo. Six seconds, waits while pointed at |
-| `Tooltip` | Only names an icon or shows a shortcut. Never the only place something is said |
+| Tooltip (`tip()`) | Only names an icon or shows a shortcut. Never the only place something is said |
 | `Notice` | A sentence in the page with an optional action. `tone` info, warn or danger colours the dot, not a box |
 | `EmptyState` | What goes here and the one thing to do about it. Left-aligned like everything else |
 | `Table` | Hairline rows, sticky header, numbers right-aligned. Scrolls inside itself on phones |
@@ -131,14 +133,17 @@ off), disabled (45%, and say why nearby if it isn't obvious), busy (label stays,
 | `Skeleton` | Same size as what's coming |
 | `Kbd`, `Tag` | A key; a short status word such as Admin or Off |
 | `app/SubjectTile` | Period number on the subject's fill |
-| `app/SubjectPicker`, `app/ColourPicker` | Choose a subject; choose one of the twelve |
+| `app/Pickers` | `ColourPicker` for one of the twelve, `SubjectOptions` to fill a `Select` |
+| `app/TaskFields` | `SubjectChip` and `DueChip`, for choosing in the middle of a line |
 | `app/DayList` | A day as rows |
-| `app/WeekGrid` | Five days in proportion to time. Takes `onPick` and `flags`, so importing can use it to review |
+| `app/WeekGrid` | Five days in proportion to time, and `DayColumn` for one on a phone. Give it `daysOf(schedule, timetable, week, null, false)`, `onPick`, `flags` (why a class needs checking) and `emptyLabel` to edit with it |
+| `app/GapNotice` | Why classes are missing, and the button that fixes it |
 | `ring/DayRing` | See below |
 
 **A class in a list** is time, tile, name over teacher, room. The room is on the right in `text-lead`, because it's what people
 look for. Breaks are one quiet line. The live class is the only filled row, in its subject's colour, filling as it goes. Finished
-ones drop to `fg-3`.
+ones drop to `fg-3`, though homework that's still to do under them doesn't. In the week, what's on now is turned inside out and fills from
+the top, a day off is outlines, and a day with its own bells is drawn to them.
 
 ## Motion
 
@@ -152,10 +157,12 @@ Things move because something happened, and get out of the way quickly.
 | Dialog, menu, popover in / out | 180ms / 120ms: opacity, 6px, scale .98 |
 | Sheet | 280ms `--ease-out`. Follows the finger, and can be caught mid-way |
 | Changing page or day | New content fades in over 160ms. It doesn't slide and nothing waits for it |
-| A task done | Tick draws 160ms, line strikes 200ms, then the row folds away. Undo for six seconds |
+| A task done | Tick draws 160ms, line strikes 220ms, then the row folds away. Undo for six seconds |
 | The bell | The ring ripples once and the filled row springs down to the next class |
 
-Only `transform` and `opacity`, apart from folding a row. Interruptible everywhere. The countdown changes its digits and doesn't
+Only `transform` and `opacity`, apart from folding a row. Interruptible everywhere: a dialog that's leaving doesn't block what's behind it.
+Nearly all of it is CSS. The `motion` library is only for lists whose rows come and go, and only the pages that need it load it
+(`LazyMotion` with `domAnimation`). The countdown changes its digits and doesn't
 animate them: a big ticking number is stressful enough. With `prefers-reduced-motion` things change in place.
 
 ## The day ring
@@ -179,8 +186,8 @@ It's a slider. Drag it and the day follows: the words in the middle, the row in 
 Arrows move five minutes, Page Up and Down go bell to bell, Escape lets go.
 
 Rules: the words are HTML and never wait for it. A static dotted SVG is there first and stays if there's no WebGL2, with reduced
-motion, on a device that can't keep up, or with the ring turned off. 30 frames a second at rest, 12 when the window isn't
-focused, none when hidden or scrolled away. One canvas for the whole app, let go of a minute after it was last seen.
+motion, on a device that can't keep up, or with the ring turned off. 30 frames a second at rest, 20 when nobody's touched anything for a
+while, 12 when the window isn't focused, none when hidden or scrolled away. One canvas for the whole app, let go of a minute after it was last seen.
 
 ## Little surprises
 
@@ -211,3 +218,26 @@ Nothing the app can't do, no jokes about marks, attendance or being late, no exc
 - Use a pill or badge where a word will do.
 - Add a colour that isn't a token, a size that isn't in the table, or a second primary button.
 - Centre a page. Only the ring centres its words.
+
+## Working on it
+
+`NEXT_PUBLIC_FIXTURES=1 npm run dev` runs the signed-in app on a made-up server in the browser. No account, no database.
+
+- `?fixture=` signs in as someone: `default`, `new`, `empty`, `only-a`, `only-b`, `last-year`, `free`, `early`, `long`, `altered`, `admin`,
+  `offline`, `broken`, `slow`. They're described in `src/lib/client/fixtures/server.ts`. Changes last until the tab closes.
+- `?at=2026-05-11T09:20` moves the app's clock to that time in Sydney, and it ticks on from there. `&speed=30` hurries it, `?at=now` puts it
+  back. This works against the real server too. Neither exists in a production build.
+- `npm run e2e:app` runs the journeys in `e2e/app.spec.ts` on that server.
+
+Look at a change in both themes, at 390, 820 and 1440 wide at least, and at `fixture=long`.
+
+**Adding a page.** Put it in `src/app/(app)/(main)/` for the sidebar and tab bar. The page file exports `metadata` and renders
+`<Ready fallback={<Skeleton />}><Screen /></Ready>`, so the screen can assume there's a bundle. Read with the hooks in `src/lib/client/app.ts`
+(`useBundle`, `useDayContext`, `useClock24`), read the time with `useNow` and `useMinute` from `clock.ts` (never `new Date()`), call the server through
+`api`, and show `messageFor(error)` when it says no.
+
+**Keep it light.** Import only types from `lib/api/contract.ts` and `lib/timetable/types.ts` in anything that runs in the browser. Their
+values bring zod with them, which is 35 KB.
+
+**Small print.** A component's own CSS file beats utility classes, so don't override one with the other. Put `data-autofocus` on what a dialog
+should focus. Put `data-unsaved` on a page holding work that isn't a text box, so that a new version doesn't reload it.

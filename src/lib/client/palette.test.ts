@@ -32,6 +32,9 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
       for (const name of ["fg-2", "fg-3", "danger", "warn", "ok"]) expect(contrast(token(theme, name), surface), name).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it("has edges you can see around inputs and switches", () => {
+    for (const name of ["ground", "raised"]) expect(contrast(token(theme, "edge"), token(theme, name)), name).toBeGreaterThanOrEqual(3);
+  });
   it("has accents that can be seen and accent text that can be read", () => {
     const rules = [...css.matchAll(/\[data-accent="(\w+)"\] \{ --accent: var\(--if-light, (#\w+)\) var\(--if-dark, (#\w+)\); --accent-ink: var\(--if-light, (#\w+)\) var\(--if-dark, (#\w+)\); \}/g)];
     expect(rules).toHaveLength(6);
