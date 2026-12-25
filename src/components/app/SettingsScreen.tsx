@@ -12,7 +12,7 @@ import { leaveFor } from "@/lib/client/navigate";
 import { cycleAt } from "@/lib/client/week";
 import type { Prefs } from "@/lib/api/contract";
 import { schoolYearFor } from "@/lib/timetable/engine";
-import { WEEKS, type Week } from "@/lib/timetable/types";
+import type { Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { Segmented, Switch } from "../ui/Choices";
 import { confirm } from "../ui/Confirm";
@@ -94,7 +94,7 @@ const TimetableSettings = () => {
   };
   return (
     <Section title="Timetable" description={timetable && !current ? `The one you have is for ${timetable.schoolYear}, so it isn’t shown.` : `For ${year}`}>
-      {WEEKS.map((week) => <WeekRow key={week} week={week} current={current} />)}
+      {(["A", "B"] as const).map((week) => <WeekRow key={week} week={week} current={current} />)}
       {now.monday && (
         <Row
           label="Swap weeks A and B"
