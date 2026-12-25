@@ -1,6 +1,7 @@
 "use client";
 
 import { store } from "./app";
+import { dropPicture } from "./import/keep";
 import { leaveFor } from "./navigate";
 
 const FIXTURES = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLIC_FIXTURES === "1";
@@ -8,6 +9,7 @@ const FIXTURES = process.env.NODE_ENV !== "production" && process.env.NEXT_PUBLI
 /** Forgets the student on this device: the bundle, their look, and anything the service worker might have kept. */
 export const forgetDevice = () => {
   store.clear();
+  void dropPicture();
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith("synchron:")) localStorage.removeItem(key);
     sessionStorage.removeItem("synchron:day");

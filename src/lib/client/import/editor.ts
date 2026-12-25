@@ -1,7 +1,7 @@
 import { subjectId as slugOf, shortCode, editDistance } from "@/server/import/names"; // pure, and has to agree with the server about which subjects are the same
 import { mergeWeek } from "@/lib/timetable/engine";
 import type { BellSchedule, ImportDraft, ImportIssue, Lesson, Subject, Timetable, Week } from "@/lib/timetable/types";
-import { freeColour } from "../palette";
+import { SUBJECT_PALETTE } from "../palette";
 
 /**
  * One week being put together, from a screenshot, by hand, or to change one that's saved. Everything here takes a week and gives
@@ -169,6 +169,13 @@ export const move = (week: WeekDraft, from: Key, to: Key): WeekDraft => {
   return { ...week, cells, flags };
 };
 
+/** Far apart first, so the first few subjects someone adds can't be mistaken for each other. Stone comes last. */
+const SPREAD = [6, 0, 4, 9, 1, 11, 8, 3, 10, 5, 2, 7];
+const newColour = (used: number[]) => {
+  const uses = SUBJECT_PALETTE.map((_, i) => used.filter((c) => c === i).length);
+  return SPREAD.find((i) => uses[i] === Math.min(...uses))!;
+};
+
 export const isBlank = (name: string) => !tidy(name);
 
 /** Finds a subject by name, or makes it. `known` are the ones they already have, whose colours and short names carry over. */
@@ -182,7 +189,7 @@ export const addSubject = (week: WeekDraft, name: string, known: Subject[] = [])
   if (week.subjects.length >= MAX.subjects) return null;
   const mine = known.find(same);
   if (mine) return { week: { ...week, subjects: [...week.subjects, mine] }, id: mine.id };
-  const made: Subject = { id, name: clean, short: shortCode(clean, new Set(week.subjects.map((s) => s.short))), colour: freeColour(week.subjects.map((s) => s.colour)) };
+  const made: Subject = { id, name: clean, short: shortCode(clean, new Set(week.subjects.map((s) => s.short))), colour: newColour(week.subjects.map((s) => s.colour)) };
   return { week: { ...week, subjects: [...week.subjects, made] }, id };
 };
 

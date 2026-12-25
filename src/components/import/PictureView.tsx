@@ -54,6 +54,7 @@ const Explorer = ({ picture, box }: { picture: Shown; box: Box | null }) => {
     const el = sheet.current!;
     el.style.transition = glide ? "transform 260ms var(--ease-out)" : "none";
     el.style.transform = `translate(${view.current.x}px, ${view.current.y}px) scale(${scale})`;
+    el.style.setProperty("--scale", String(scale)); // the outline stays the same width
   }, [fitted]);
 
   const zoom = useCallback((by: number, at?: { x: number; y: number }, glide = false) => {
@@ -67,9 +68,11 @@ const Explorer = ({ picture, box }: { picture: Shown; box: Box | null }) => {
   const home = useCallback((glide: boolean) => {
     if (!box) return show({ x: 0, y: 0, scale: 1 }, glide);
     const { w, h, width, height } = fitted();
-    const scale = Math.min(MOST, Math.max(1, Math.min((w * 0.62) / (box.w * width), (h * 0.62) / (box.h * height))));
+    // Close enough to read, but not so close that it's only blur.
+    const sharp = (picture.width / width) * 1.4;
+    const scale = Math.min(MOST, Math.max(1, Math.min((w * 0.62) / (box.w * width), (h * 0.5) / (box.h * height), sharp)));
     show({ scale, x: w / 2 - (box.x + box.w / 2) * width * scale, y: h / 2 - (box.y + box.h / 2) * height * scale }, glide);
-  }, [box, fitted, show]);
+  }, [box, fitted, picture, show]);
 
   useLayoutEffect(() => {
     const { width, height } = fitted();

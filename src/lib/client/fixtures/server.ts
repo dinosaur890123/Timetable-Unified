@@ -220,10 +220,15 @@ export const fakeFetch = async (path: string, init: RequestInit): Promise<Respon
     return done(gone());
   }
   if (route === "POST /api/import") {
-    await wait(2600);
+    // Tests say what the reader finds, how long it takes and what goes wrong: see e2e/import.spec.ts.
+    const staged = (window as { stagedImport?: { wait?: number; fail?: [number, string, string]; draft?: unknown } }).stagedImport;
+    await wait(staged?.wait ?? 2600);
+    if (init.signal?.aborted) throw new DOMException("Stopped", "AbortError");
+    if (staged?.fail) return fail(...staged.fail);
     const week = (init.body as FormData).get("week") === "A" ? "A" : "B";
     const full = sampleTimetable(schoolYearFor(bundle.school, schoolNow().date));
     bundle.imports.remainingToday = Math.max(0, bundle.imports.remainingToday - 1);
+    if (staged?.draft) return done(json({ draft: staged.draft, remainingToday: bundle.imports.remainingToday }));
     return done(json({
       draft: {
         week, subjects: full.subjects,

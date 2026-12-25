@@ -85,12 +85,13 @@ const findColumns = (rects: Rect[]): { index: number; rects: Rect[]; left: numbe
 };
 
 type Lesson = { key: Key; weekday: number; slotId: string };
-type Placing = { /** The block each class landed on. */ blocks: Map<Key, Rect>; matched: number; spans: Map<string, Span> };
+type Placing = { /** The block each class landed on. */ blocks: Map<Key, Rect>; matched: number; score: number; spans: Map<string, Span> };
 
 /** How well a guess at where each period starts and ends fits the blocks that are there. */
 const tryPlacing = (columns: Column[], lessons: Lesson[], spans: Map<string, Span>): Placing => {
   const blocks = new Map<Key, Rect>();
-  let matched = 0;
+  const used = new Set<Rect>();
+  let joined = 0;
   for (const lesson of lessons) {
     const rects = columns.find((c) => c.weekday === lesson.weekday)?.rects;
     const span = spans.get(lesson.slotId);
@@ -98,11 +99,20 @@ const tryPlacing = (columns: Column[], lessons: Lesson[], spans: Map<string, Spa
     const [top, bottom] = span;
     const tolerance = Math.max(3, (bottom - top) * 0.09);
     const exact = rects.find((r) => Math.abs(r.y - top) <= tolerance && Math.abs(r.y + r.h - bottom) <= tolerance);
-    if (exact) blocks.set(lesson.key, exact);
-    // Two in a row in one colour can look like a single tall block.
-    if (exact || rects.some((r) => r.y <= top + tolerance && r.y + r.h >= bottom - tolerance)) matched++;
+    if (exact) {
+      blocks.set(lesson.key, exact);
+      used.add(exact);
+      continue;
+    }
+    // Two in a row in one colour can look like a single tall block. No taller than that, though, or everything would fit in anything.
+    const tall = rects.find((r) => r.y <= top + tolerance && r.y + r.h >= bottom - tolerance && r.h <= (bottom - top) * 2.5);
+    if (!tall) continue;
+    used.add(tall);
+    joined++;
   }
-  return { blocks, matched, spans };
+  // A class on a block of its own is good evidence, one that shares is some, and a block with no class to explain it counts against.
+  const strays = columns.reduce((n, c) => n + c.rects.filter((r) => !used.has(r)).length, 0);
+  return { blocks, matched: blocks.size + joined, score: blocks.size + joined * 0.5 - strays * 0.5, spans };
 };
 
 /** Drawn to the clock: a period twice as long is twice as tall. */
@@ -111,7 +121,7 @@ const byTheClock = (columns: Column[], lessons: Lesson[], schedule: BellSchedule
   let best: Placing | null = null;
   const consider = (offset: number, scale: number) => {
     const placing = tryPlacing(columns, lessons, new Map(slots.map((s) => [s.id, [offset + s.start * scale, offset + s.end * scale]])));
-    if (!best || placing.matched > best.matched) best = placing;
+    if (!best || placing.score > best.score) best = placing;
     return placing;
   };
   for (const column of columns) {
@@ -178,8 +188,8 @@ export const locate = ({ columns: found, width, height }: Look, keys: Key[], sch
 
   const placings = [byTheClock(columns, lessons, schedule), byRows(columns, lessons, schedule)].filter((p): p is Placing => p !== null);
   if (!placings.length) return null;
-  const best = placings.reduce((a, b) => (b.matched > a.matched ? b : a));
-  if (best.matched < 6 || best.matched < lessons.length * 0.75) return null;
+  const best = placings.reduce((a, b) => (b.score > a.score ? b : a));
+  if (best.matched < 6 || best.matched < lessons.length * 0.75 || best.score < lessons.length * 0.6) return null;
 
   const boxes: Record<Key, Box> = {};
   for (const column of columns) {

@@ -50,23 +50,39 @@ export const keepDraft = (slot: Slot, kept: Omit<Kept, "v" | "at">): boolean => 
   }
 };
 
-export const readDraft = (slot: Slot, { userId, yearGroup, schoolYear }: Belongs): Kept | null => {
+/** The draft as it's stored, which is the same text until something changes. */
+export const storedDraft = (slot: Slot): string | null => {
   try {
-    const kept = JSON.parse(localStorage.getItem(PREFIX + slot) ?? "null") as Kept | null;
-    if (looksRight(kept) && kept.userId === userId && kept.yearGroup === yearGroup && kept.schoolYear === schoolYear && Date.now() - kept.at < DAY) return kept;
+    return localStorage.getItem(PREFIX + slot);
   } catch {
-    // Then there isn't one.
+    return null;
   }
-  dropDraft(slot);
-  return null;
 };
 
+/** Null when there isn't one, it's someone else's, it's for another year, or it's been there for a day. */
+export const parseDraft = (stored: string | null, { userId, yearGroup, schoolYear }: Belongs, now = Date.now()): Kept | null => {
+  try {
+    const kept = JSON.parse(stored ?? "null") as Kept | null;
+    return looksRight(kept) && kept.userId === userId && kept.yearGroup === yearGroup && kept.schoolYear === schoolYear && now - kept.at < DAY ? kept : null;
+  } catch {
+    return null;
+  }
+};
+export const readDraft = (slot: Slot, who: Belongs) => parseDraft(storedDraft(slot), who);
+
+const watchers = new Set<() => void>();
+/** Tells you when one's been thrown away. Nothing's said about each change to it, because only the editor cares. */
+export const watchDrafts = (tell: () => void) => {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+};
 export const dropDraft = (slot: Slot) => {
   try {
     localStorage.removeItem(PREFIX + slot);
   } catch {
     // It was never kept.
   }
+  watchers.forEach((tell) => tell());
 };
 
 // ---- The picture ----------------------------------------------------------------------------------------------------------------------

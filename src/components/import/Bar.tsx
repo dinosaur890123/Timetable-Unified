@@ -1,0 +1,20 @@
+"use client";
+
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { cx } from "../ui/cx";
+import { IconButton } from "../ui/IconButton";
+
+/** The top of every step: a way out on the left, what this is, and what you can do on the right. */
+export const Bar = ({ title, detail, onClose, closeLabel = "Close", children, className }: {
+  title?: ReactNode; detail?: ReactNode; onClose: () => void; closeLabel?: string; children?: ReactNode; className?: string;
+}) => (
+  <header className={cx("bar", className)}>
+    <IconButton label={closeLabel} onClick={onClose} className="-ml-2.5"><X size={20} /></IconButton>
+    <div className="min-w-0 flex-1">
+      {title && <h1 className="truncate text-heading font-semibold">{title}</h1>}
+      {detail && <p className="truncate text-small text-fg-2">{detail}</p>}
+    </div>
+    {children}
+  </header>
+);

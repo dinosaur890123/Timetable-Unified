@@ -1,4 +1,4 @@
-import { placeOf, type Cell, type Flag } from "./editor";
+import type { Cell, Flag } from "./editor";
 
 /**
  * What the server says about a doubtful class often has the likely answers in it: "The room could be “113” or “118”." Picking them
@@ -28,10 +28,5 @@ export const choicesIn = ({ field, message }: Flag): Choice[] => {
   return values.some(cutShort) ? [] : [...new Set(values)].map((value) => ({ field, value }));
 };
 
-/** Every choice for a slot, one row for each part of it. Those already chosen are included, so the row reads as the question. */
-export const choicesFor = (flags: Flag[]) => flags.map((flag) => ({ flag, choices: choicesIn(flag) })).filter(({ choices }) => choices.length > 0);
-
 export const isChosen = (choice: Choice, cell: Cell | undefined, subjectName: string | null) =>
   choice.field === "subject" ? choice.value?.toLowerCase() === subjectName?.toLowerCase() : Boolean(cell) && (cell![choice.field] ?? null) === choice.value;
-
-export const isDay = (key: string, weekday: number) => placeOf(key).weekday === weekday;

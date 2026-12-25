@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Maximize2, Move, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Maximize2, Move, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { curly, listTime, WEEKDAYS } from "@/lib/client/format";
 import {
@@ -14,6 +14,7 @@ import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { Field, Input } from "../ui/Field";
 import { Crop, type Shown } from "./PictureView";
+import { SubjectDot } from "../app/SubjectTile";
 import { SubjectChips } from "./SubjectChips";
 
 export type Change = (next: (week: WeekDraft) => WeekDraft, tag?: string) => void;
@@ -58,7 +59,6 @@ const Doubt = ({ flag, settled, week, onChoose }: { flag: Flag; settled: boolean
 type Props = {
   week: WeekDraft;
   slotKey: Key;
-  schedule: BellSchedule;
   change: Change;
   /** Subjects they already have, so a new one keeps its colour. */
   known: Subject[];
@@ -76,11 +76,13 @@ type Props = {
 };
 
 /** Everything about one slot: what it looked like, what's in doubt, and what it says. Give it a `key` for each slot. */
-export const ClassPanel = ({ week, slotKey, schedule, change, known, picture, box, left, typed, onOpenPicture, onNext, onDone, onFilled, onMove }: Props) => {
+export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, typed, onOpenPicture, onNext, onDone, onFilled, onMove }: Props) => {
   const id = useId();
   // The doubts there were when this was opened. They stay in place as they're settled, so nothing jumps under a finger.
   const [doubts] = useState(() => flagsAt(week, slotKey));
   const [was, setWas] = useState<Details | null>(null);
+  /** It has a subject already, so the rest of them stay out of the way until they're wanted. */
+  const [choosing, setChoosing] = useState(Boolean(typed) || !week.cells[slotKey]);
   const cell = week.cells[slotKey];
   const subject = subjectOf(week, cell?.subjectId);
   const now = flagsAt(week, slotKey);
@@ -102,6 +104,7 @@ export const ClassPanel = ({ week, slotKey, schedule, change, known, picture, bo
       const added = addSubject(w, name, known);
       return added && w.cells[slotKey]?.subjectId !== added.id ? put(added.week, slotKey, added.id) : settle(w, slotKey);
     });
+    setChoosing(false);
     if (filling) onFilled();
   };
   const choose = (choice: Choice) => {
@@ -146,7 +149,18 @@ export const ClassPanel = ({ week, slotKey, schedule, change, known, picture, bo
         </>
       )}
       <div className={cx("grid gap-5", doubts.length > 0 && "border-t border-line pt-5")}>
-        <SubjectChips subjects={week.subjects} value={subject?.id ?? null} onChoose={chooseSubject} typed={typed} />
+        {choosing || !subject ? (
+          <SubjectChips subjects={week.subjects} value={subject?.id ?? null} onChoose={chooseSubject} typed={typed} focus={Boolean(subject)} />
+        ) : (
+          <div className="grid gap-1.5">
+            <span id={`${id}-subject`} className="text-small font-medium">Subject</span>
+            <button type="button" data-subject={subject.colour} onClick={() => setChoosing(true)} aria-describedby={`${id}-subject`} className="picked press">
+              <SubjectDot colour={subject.colour} className="size-2.5" />
+              <span className="min-w-0 flex-1 truncate">{subject.name}</span>
+              <ChevronDown size={16} aria-hidden className="shrink-0 text-fg-3" />
+            </button>
+          </div>
+        )}
         {cell && (
           <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
             <Field label="Teacher">

@@ -76,7 +76,7 @@ void main() {
       vec2 flying = mix(halfSize, vec2(dotHalf), smoothstep(0., .6, t));
       halfSize = mix(flying, toPlace.zw, flat_);
       round = mix(max(round, smoothstep(0., .25, t)), 0., flat_);
-      colour = vec4(mix(own, toColour.rgb, smoothstep(.12, .8, t)), max(loose, smoothstep(0., .2, t)));
+      colour = vec4(mix(own, toColour.rgb, smoothstep(.3, .96, t)), max(loose, smoothstep(0., .2, t)));
       if (t > .5) { block = toBlock; inBlock = smoothstep(.9, 1., t); }
       else inBlock *= 1. - smoothstep(0., .15, t);
     }
@@ -117,7 +117,7 @@ void main() {
   float cover = mix(1., soft, min(1., vRound * 20.));
   if (vInBlock > 0.) {
     vec2 halfBlock = vBlock.zw * .5;
-    float inside = clamp(.5 - outside(vWorld - vBlock.xy - halfBlock, halfBlock, uLand > 0. ? uCornerTo : uCornerFrom) * uDpr, 0., 1.);
+    float inside = clamp(.5 - outside(vWorld - vBlock.xy - halfBlock, halfBlock, uLand > 0. ? min(uCornerTo, halfBlock.y * .45) : uCornerFrom) * uDpr, 0., 1.);
     cover *= mix(1., inside, vInBlock);
   }
   vec3 colour = mix(texture(uPicture, clamp(vPicture, 0., 1.)).rgb, vColour.rgb, vColour.a);
