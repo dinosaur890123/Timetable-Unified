@@ -199,6 +199,27 @@ describe("the timetable", () => {
   });
 });
 
+describe("a period that's been removed", () => {
+  it("doesn't stop a student who had a class in it from saving anything else", async () => {
+    const { cookie } = await person();
+    const save = (value: object) => call(putTimetable, { method: "PUT", body: { timetable: value }, cookie });
+    const mine = sampleTimetable();
+    expect((await save(mine)).status).toBe(200);
+
+    const [year9] = sghs.defaults.schedules;
+    const data = { ...sghs.defaults, schedules: [{ ...year9, slots: year9.slots.filter((slot) => slot.id !== "5") }] };
+    await (await getDb()).insert(schoolConfig).values({ schoolId: "sghs", data }).onConflictDoUpdate({ target: schoolConfig.schoolId, set: { data } });
+
+    const renamed = { ...mine, subjects: mine.subjects.map((s) => (s.id === "english" ? { ...s, name: "English (Ashby)" } : s)) };
+    const reply = await save(renamed);
+    expect(reply.status).toBe(200);
+    expect((reply.json as { timetable: unknown }).timetable).toEqual(renamed);
+
+    const stranger = await person();
+    expect((await call(putTimetable, { method: "PUT", body: { timetable: mine }, cookie: stranger.cookie })).status).toBe(400);
+  });
+});
+
 describe("tasks", () => {
   it("are created, changed and deleted", async () => {
     const { cookie } = await person();
