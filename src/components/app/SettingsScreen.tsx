@@ -11,7 +11,7 @@ import { plural } from "@/lib/client/format";
 import { leaveFor } from "@/lib/client/navigate";
 import { cycleAt } from "@/lib/client/week";
 import type { Prefs } from "@/lib/api/contract";
-import { schoolYearFor } from "@/lib/timetable/engine";
+import { scheduleFor, schoolYearFor } from "@/lib/timetable/engine";
 import type { Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { Segmented, Switch } from "../ui/Choices";
@@ -63,8 +63,10 @@ const Appearance = () => {
 };
 
 const WeekRow = ({ week, current }: { week: Week; current: boolean }) => {
-  const { timetable } = useBundle();
-  const lessons = current ? (timetable?.lessons.filter((l) => l.week === week).length ?? 0) : 0;
+  const { timetable, school, user } = useBundle();
+  // Classes in a period the school has since removed are kept, but there's nowhere to see them.
+  const slots = scheduleFor(school, user.yearGroup ?? 0)?.slots;
+  const lessons = current ? (timetable?.lessons.filter((l) => l.week === week && (!slots || slots.some((s) => s.id === l.slotId))).length ?? 0) : 0;
   return (
     <Row label={`Week ${week}`} hint={lessons ? `${plural(lessons, "class", "classes")}` : "Not added yet"}>
       <div className="flex gap-2">

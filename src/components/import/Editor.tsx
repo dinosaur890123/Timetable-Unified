@@ -154,7 +154,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
       const anyway = await confirm({
         title: `${plural(flagged.length, "class", "classes")} still to check`,
         body: "You can save now and fix anything that’s wrong later, in Settings.",
-        action: "Save anyway", cancel: "Check them",
+        action: "Save anyway", cancel: flagged.length === 1 ? "Check it" : "Check them",
       });
       if (!anyway) return check();
     }
