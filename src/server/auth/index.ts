@@ -1,7 +1,7 @@
 import "server-only";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, isAPIError } from "better-auth/api";
 import { schoolForHost } from "@/lib/schools";
 import { getDb, type Db } from "../db";
 import * as schema from "../db/schema";
@@ -164,7 +164,13 @@ const create = (db: Db) => {
     },
 
     // The page explains what went wrong from ?error=. Better Auth's own error page looks nothing like ours.
-    onAPIError: { errorURL: "/sign-in" },
+    onAPIError: {
+      errorURL: "/sign-in",
+      // A wrong password isn't news. Only what broke is worth a line.
+      onError: (error) => {
+        if (!isAPIError(error) || error.statusCode >= 500) log.error("auth", error);
+      },
+    },
     logger: {
       level: "error",
       log: (_level, message, ...details) =>
