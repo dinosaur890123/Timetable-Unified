@@ -4,7 +4,7 @@ import { supportedYears } from "@/lib/timetable/engine";
 import { addDays, daysBetween } from "@/lib/timetable/time";
 import type { SchoolData } from "@/lib/timetable/types";
 import { dayMonth, longDate, plural } from "../format";
-import { reasonFor } from "./imports";
+import { figuresFor } from "./imports";
 import { sortTerms, weekNow } from "./school";
 import { dollars } from "./words";
 
@@ -23,16 +23,14 @@ const ASK_AHEAD = 45;
 const failed = (list: AdminImport[]) => list.filter((i) => i.status === "failed");
 
 /** The last few imports going wrong much more often than the ones before them. */
-export const failureJump = (imports: AdminImport[], now: number): { failed: number; of: number; reason: string } | null => {
+export const failureJump = (imports: AdminImport[], now: number): { failed: number; of: number; reason: string; /** The key or the credit, which only an admin can fix. */ yours: boolean } | null => {
   const recent = imports.filter((i) => now - Date.parse(i.createdAt) < 72 * HOUR).slice(0, 10);
   const bad = failed(recent);
   if (recent.length < 4 || bad.length < 3 || bad.length / recent.length < 0.4) return null;
   const earlier = imports.slice(recent.length, recent.length + 50);
   if (earlier.length >= 5 && bad.length / recent.length < 2 * (failed(earlier).length / earlier.length)) return null;
-  const counts = new Map<string, number>();
-  for (const { errorCode } of bad) counts.set(reasonFor(errorCode).short, (counts.get(reasonFor(errorCode).short) ?? 0) + 1);
-  const [reason] = [...counts].sort((a, b) => b[1] - a[1])[0];
-  return { failed: bad.length, of: recent.length, reason };
+  const [{ reason }] = figuresFor(bad).reasons;
+  return { failed: bad.length, of: recent.length, reason: reason.short, yours: reason.whose === "you" };
 };
 
 const letters = ({ school, usage, today }: Sources): Matter | null => {
@@ -89,7 +87,7 @@ export const mattersFor = (sources: Sources): Matter[] => {
     ...accounts(sources),
     ...calendar(sources),
     ...money(sources),
-    jump && ({ id: "failing", tone: "warn", text: `${jump.failed} of the last ${jump.of} imports failed, mostly because ${jump.reason}.`, action: { label: "See them", href: "/admin/imports" } } satisfies Matter),
+    jump && ({ id: "failing", tone: jump.yours ? "danger" : "warn", text: `${jump.failed} of the last ${jump.of} imports failed, mostly because ${jump.reason}.`, action: { label: "See them", href: "/admin/imports" } } satisfies Matter),
     letters(sources),
     overview.openFeedback > 0 && ({ id: "feedback", tone: "info", text: `${plural(overview.openFeedback, "message")} from students to read.`, action: { label: "Read", href: "/admin/feedback" } } satisfies Matter),
   ].filter((m): m is Matter => Boolean(m));

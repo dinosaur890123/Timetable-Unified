@@ -84,6 +84,8 @@ const scheduleChanges = (before: SchoolData, after: SchoolData): Change[] => {
   const has = supportedYears(after);
   for (const schedule of after.schedules) {
     const old = before.schedules.find((s) => s.id === schedule.id);
+    // Bells made for a day that's new as well are part of what's said about that day.
+    if (!old && !schedule.yearGroups.length && after.days.some((d) => d.scheduleId === schedule.id)) continue;
     const opened = schedule.yearGroups.filter((y) => !had.includes(y));
     const moved = schedule.yearGroups.filter((y) => had.includes(y) && !old?.yearGroups.includes(y));
     const lines = [
@@ -163,14 +165,23 @@ export const sayRange = ({ from, to }: Pick<DayRange, "from" | "to">) => {
   return `${short(from, from.slice(0, 7) !== to.slice(0, 7))} to ${short(to, true)}`;
 };
 
-/** "No school: King’s Birthday" */
-export const sayDay = (day: CalendarDay, schedules: BellSchedule[]): string => {
-  const who = yearsOf(day).length ? `, for ${sayYears(yearsOf(day))}` : "";
+/** "No school: King’s Birthday", or "Early finish: 8:55 am to 1:20 pm, instead of 8:55 am to 3:20 pm". */
+export const sayDay = (day: CalendarDay, school: SchoolData): string => {
+  const years = yearsOf(day);
+  const who = years.length ? `, for ${sayYears(years)}` : "";
   if (day.type === "off") return `No school${who}: ${day.label}`;
   if (day.type === "note") return `Note${who}: ${day.label}`;
-  const bells = schedules.find((s) => s.id === day.scheduleId);
+  const bells = school.schedules.find((s) => s.id === day.scheduleId);
   const span = bells && scheduleSpan(bells);
-  return `${day.label}${who}: ${span ? `“${bells.name}” bells, ${sayTimes(span.start, span.end)}` : "bells still to choose"}`;
+  if (!span) return `${day.label}${who}: bells still to choose`;
+  const times = sayTimes(span.start, span.end);
+  const usual = new Set((years.length ? years : supportedYears(school)).flatMap((y) => {
+    const theirs = school.schedules.find((s) => s.yearGroups.includes(y));
+    const normal = theirs && scheduleSpan(theirs);
+    return normal ? [sayTimes(normal.start, normal.end)] : [];
+  }));
+  const [normal] = usual;
+  return `${day.label}${who}: ${times}${usual.size === 1 && normal !== times ? `, instead of ${normal}` : ""}${bells.name.startsWith(day.label) ? "" : ` (“${bells.name}” bells)`}`;
 };
 
 const dayChanges = (before: SchoolData, after: SchoolData): Change[] => {
@@ -192,9 +203,9 @@ const dayChanges = (before: SchoolData, after: SchoolData): Change[] => {
   const changes = added.map((range) => {
     const was = removed.findIndex((r) => r.from === range.from && r.to === range.to);
     const old = was >= 0 ? removed.splice(was, 1)[0] : null;
-    return { at: range.from, about: sayRange(range), lines: [sayDay(range.day, after.schedules), ...(old ? [`It was: ${sayDay(old.day, before.schedules)}`] : [])] };
+    return { at: range.from, about: sayRange(range), lines: [sayDay(range.day, after), ...(old ? [`It was: ${sayDay(old.day, before)}`] : [])] };
   });
-  return [...changes, ...removed.map((range) => ({ at: range.from, about: sayRange(range), lines: [`Removed: ${sayDay(range.day, before.schedules)}`] }))]
+  return [...changes, ...removed.map((range) => ({ at: range.from, about: sayRange(range), lines: [`Removed: ${sayDay(range.day, before)}`] }))]
     .sort((a, b) => a.at.localeCompare(b.at))
     .map(({ about, lines }) => ({ about, lines }));
 };

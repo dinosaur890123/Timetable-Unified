@@ -6,7 +6,7 @@ import { curly, mediumDate, plural, relativeDay, sayTime } from "../format";
 
 export const dollars = (cents: number) => `US$${(cents / 100).toFixed(2)}`;
 /** What one import cost, which is less than a cent. "0.36c" */
-export const smallCents = (cents: number) => (cents === 0 ? "0c" : cents < 0.01 ? "under 0.01c" : `${cents >= 10 ? Math.round(cents) : Number(cents.toFixed(2))}c`);
+export const smallCents = (cents: number) => (cents === 0 ? "0c" : cents < 0.01 ? "under 0.01c" : `${cents >= 10 ? Math.round(cents) : cents.toFixed(2)}c`);
 
 /** "Just now", "12 min ago", "Today at 9:20 am", "Yesterday at 4:05 pm", "Mon 11 May". */
 export const ago = (iso: string, now: number, clock24: boolean): string => {
@@ -23,6 +23,14 @@ export const whenever = (iso: string, now: number, clock24: boolean): string => 
   const day = relativeDay(date, today);
   if (/^(Today|Tomorrow|Yesterday)$/.test(day)) return `${day} at ${sayTime(Math.floor(minutes), clock24)}`;
   return `${mediumDate(date)}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
+};
+/** The day and the time, however far away. A minute to midnight is "the end of" that day, which is what whoever chose it meant. */
+export const exactly = (iso: string, now: number, clock24: boolean): string => {
+  const { date, minutes } = sydneyTime(new Date(iso));
+  const today = sydneyTime(new Date(now)).date;
+  const day = relativeDay(date, today);
+  const said = /^(Today|Tomorrow|Yesterday)$/.test(day) ? day.toLowerCase() : `${mediumDate(date)}${date.slice(0, 4) === today.slice(0, 4) ? "" : ` ${date.slice(0, 4)}`}`;
+  return Math.floor(minutes) === 23 * 60 + 59 ? `the end of ${said}` : `${said} at ${sayTime(Math.floor(minutes), clock24)}`;
 };
 /** "today at 9:20 am", for the middle of a sentence. */
 export const mid = (text: string) => text.replace(/^(Today|Tomorrow|Yesterday|Just)/, (word) => word.toLowerCase());

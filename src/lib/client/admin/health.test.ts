@@ -4,7 +4,7 @@ import { sghs } from "@/lib/schools/sghs";
 import type { SchoolData } from "@/lib/timetable/types";
 import { failureJump, mattersFor, verdict } from "./health";
 import { figuresFor, reasonFor } from "./imports";
-import { ago, dollars, sentenceFor, smallCents } from "./words";
+import { ago, dollars, exactly, sentenceFor, smallCents } from "./words";
 
 const NOW = Date.parse("2026-05-11T00:00:00Z"); // 10 am on a Monday in Sydney
 const TODAY = "2026-05-11";
@@ -82,7 +82,9 @@ describe("a jump in failures", () => {
     const fine = Array.from({ length: 30 }, (_, i) => run(i));
     expect(failureJump(fine, NOW)).toBeNull();
     expect(failureJump(fine.map((r, i) => (i < 2 ? run(i, bad) : r)), NOW)).toBeNull();
-    expect(failureJump(fine.map((r, i) => (i < 5 ? run(i, bad) : r)), NOW)).toEqual({ failed: 5, of: 10, reason: "OpenAI took too long" });
+    expect(failureJump(fine.map((r, i) => (i < 5 ? run(i, bad) : r)), NOW)).toEqual({ failed: 5, of: 10, reason: "OpenAI took too long", yours: false });
+    const broke = { status: "failed" as const, errorCode: "no_credit" };
+    expect(matters({ imports: fine.map((r, i) => (i < 5 ? run(i, broke) : r)) })).toMatchObject([{ id: "failing", tone: "danger", text: "5 of the last 10 imports failed, mostly because the OpenAI account is out of credit." }]);
     // It's always like this, so it isn't news.
     expect(failureJump(fine.map((r, i) => (i % 2 ? run(i, bad) : r)), NOW)).toBeNull();
     expect(failureJump(fine.map((_, i) => run(i + 200, bad)), NOW)).toBeNull();
@@ -132,7 +134,11 @@ describe("the log", () => {
 
 it("says money and times the way people do", () => {
   expect([dollars(0), dollars(431.4), dollars(500)]).toEqual(["US$0.00", "US$4.31", "US$5.00"]);
-  expect([0, 0.004, 0.36, 0.4, 12.4].map(smallCents)).toEqual(["0c", "under 0.01c", "0.36c", "0.4c", "12c"]);
+  expect([0, 0.004, 0.36, 0.4, 12.4].map(smallCents)).toEqual(["0c", "under 0.01c", "0.36c", "0.40c", "12c"]);
   const at = (hours: number) => ago(new Date(NOW - hours * HOUR).toISOString(), NOW, false);
   expect([at(0), at(0.2), at(2), at(20), at(24 * 9), at(24 * 200)]).toEqual(["Just now", "12 min ago", "Today at 8:00 am", "Yesterday at 2:00 pm", "Sat 2 May", "Thu 23 Oct 2025"]);
+  expect(exactly("2026-05-11T13:59:00.000Z", NOW, false)).toBe("the end of today");
+  expect(exactly("2026-05-15T13:59:00.000Z", NOW, false)).toBe("the end of Fri 15 May");
+  expect(exactly("2026-05-12T21:00:00.000Z", NOW, false)).toBe("Wed 13 May at 7:00 am");
+  expect(exactly("2026-05-10T23:00:00.000Z", NOW, true)).toBe("today at 09:00");
 });

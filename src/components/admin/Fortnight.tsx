@@ -2,8 +2,8 @@
 
 import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { AdminOverview } from "@/lib/api/contract";
-import { formatDate, weekdayOf } from "@/lib/timetable/time";
 import { mediumDate } from "@/lib/client/format";
+import { formatDate } from "@/lib/timetable/time";
 import { Button } from "../ui/Button";
 import { Table, Td, Th } from "../ui/Page";
 
@@ -15,8 +15,8 @@ const ROWS = [
 ] as const;
 
 /**
- * Three small charts on one set of dates. They count very different things, so each has its own height, with its highest day written on
- * it. Pointing at a day, or moving to it with the arrow keys, puts that day's numbers on the left.
+ * Three small charts on one set of dates. They count very different things, so each has its own height, with its highest day's number
+ * written over it. Pointing at a day, or moving to it with the arrow keys, puts that day's numbers on the left.
  */
 export const Fortnight = ({ days }: { days: Day[] }) => {
   const last = days.length - 1;
@@ -41,8 +41,8 @@ export const Fortnight = ({ days }: { days: Day[] }) => {
 
   return (
     <section aria-label="The last 14 days">
-      <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-lead font-semibold">{table ? "The last 14 days" : when}</h2>
+      <div className="mb-1 flex min-h-8 items-center justify-between gap-4">
+        <h2 className="text-lead font-semibold">The last 14 days</h2>
         <Button size="sm" variant="ghost" className="-mr-3" onClick={() => setTable(!table)}>{table ? "Show as a chart" : "Show as a table"}</Button>
       </div>
       {table ? (
@@ -63,18 +63,21 @@ export const Fortnight = ({ days }: { days: Day[] }) => {
             onPointerLeave={(event) => { if (event.pointerType === "mouse") setChosen(null); }}
           >
             {chosen !== null && <span aria-hidden className="fortnight__band" style={{ "--at": at } as CSSProperties}><span /></span>}
+            <span aria-hidden className="text-small text-fg-2">{when}</span>
             {ROWS.map((row) => {
               const most = Math.max(...days.map((d) => d[row.key]));
+              const top = days.findLastIndex((d) => d[row.key] === most);
               return (
-                <div key={row.key} aria-hidden className="fortnight__row pt-3">
+                <div key={row.key} aria-hidden className="fortnight__row">
                   <div className="pb-1">
                     <span className="block text-heading font-semibold">{day[row.key]}</span>
                     <span className="block text-small text-fg-2">{row.name}</span>
                   </div>
                   <div className="fortnight__days fortnight__bars">
-                    {most > 0 && <span className="fortnight__top">{most} at most</span>}
                     {days.map((d, i) => (
-                      <span key={d.date} className="fortnight__bar" data-on={i === at ? "" : undefined} style={{ height: d[row.key] ? `max(3px, ${(d[row.key] / most) * 100}%)` : 0 }} />
+                      <span key={d.date} className="fortnight__bar" data-on={i === at ? "" : undefined} style={{ height: d[row.key] ? `max(3px, ${(d[row.key] / most) * 100}%)` : 0 }}>
+                        {i === top && most > 0 && <span className="fortnight__top">{most}</span>}
+                      </span>
                     ))}
                   </div>
                 </div>
@@ -85,7 +88,7 @@ export const Fortnight = ({ days }: { days: Day[] }) => {
               <div className="fortnight__days">
                 {days.map((d, i) => (
                   <span key={d.date} className="fortnight__date" data-on={i === at ? "" : undefined}>
-                    {weekdayOf(d.date) === 1 ? formatDate(d.date, { day: "numeric", month: "short" }) : formatDate(d.date, { weekday: "narrow" })}
+                    {formatDate(d.date, { weekday: "narrow" })}
                   </span>
                 ))}
               </div>

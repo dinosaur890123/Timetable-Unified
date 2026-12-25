@@ -4,6 +4,7 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
+import { localDataDir } from "../env";
 import * as schema from "./schema";
 import type { Db } from "./index";
 
@@ -12,7 +13,7 @@ export const connectLocally = async (): Promise<Db> => {
   const root = process.cwd();
   let directory = "memory://";
   if (process.env.NODE_ENV !== "test") {
-    directory = path.join(root, ".data", "pglite");
+    directory = path.resolve(root, localDataDir(), "pglite");
     mkdirSync(directory, { recursive: true });
   }
   const db = drizzle(await PGlite.create(directory), { schema });

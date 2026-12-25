@@ -80,9 +80,22 @@ describe("one-off days", () => {
     expect(edit((s) => { s.days.push({ ...off("2027-05-05", "Staff day"), yearGroups: [9] }); })).toEqual([{ about: "Wednesday 5 May", lines: ["No school, for Year 9: Staff day"] }]);
     expect(edit((s) => { s.days = s.days.filter((d) => d.date !== "2027-06-14"); })).toEqual([{ about: "Monday 14 June", lines: ["Removed: No school: King's Birthday"] }]);
     expect(edit((s) => { s.days[3] = { date: "2027-06-14", type: "bells", label: "Early finish", scheduleId: "sghs-year-9" }; })).toEqual([
-      { about: "Monday 14 June", lines: ["Early finish: “Year 9” bells, 8:55 am to 3:20 pm", "It was: No school: King's Birthday"] },
+      { about: "Monday 14 June", lines: ["Early finish: 8:55 am to 3:20 pm (“Year 9” bells)", "It was: No school: King's Birthday"] },
     ]);
   });
+});
+
+it("says a one-off day and the bells made for it as one thing", () => {
+  const early = { ...structuredClone(base.schedules[0]), id: "early", name: "Early finish, 1:25 pm", yearGroups: [], slots: base.schedules[0].slots.slice(0, 6) };
+  const day = { date: "2027-05-05", type: "bells" as const, label: "Early finish", scheduleId: "early" };
+  expect(edit((s) => { s.schedules.push(early); s.days.push(day); })).toEqual([{ about: "Wednesday 5 May", lines: ["Early finish: 8:55 am to 1:25 pm, instead of 8:55 am to 3:20 pm"] }]);
+  // Once they're saved, changing those bells is news of its own.
+  const saved = structuredClone(base);
+  saved.schedules.push(early);
+  saved.days.push(day);
+  const next = structuredClone(saved);
+  next.schedules[1].slots[1].start = "09:00";
+  expect(describeChanges(saved, next)).toEqual([{ about: "“Early finish, 1:25 pm” bells", lines: ["Period 1 is 9:00 to 9:55 am, instead of 8:55 to 9:55 am"] }]);
 });
 
 it("keeps the log to a sensible length without cutting a sentence in half", () => {

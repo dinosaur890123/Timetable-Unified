@@ -20,12 +20,12 @@ import { Fortnight } from "./Fortnight";
 import { Loaded } from "./Loaded";
 
 const MatterRow = ({ matter: { tone, text, action } }: { matter: Matter }) => (
-  <li className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-3.5 first:border-t">
-    <p className="flex min-w-0 flex-[1_1_17rem] gap-3 text-pretty">
+  <li className="flex items-center gap-4 border-b border-line py-3.5 first:border-t sm:gap-6">
+    <p className="flex min-w-0 flex-1 gap-3 text-pretty">
       <span aria-hidden className={cx("mt-[0.4375rem] size-2 shrink-0 rounded-full", { danger: "bg-danger", warn: "bg-warn", info: "bg-accent" }[tone])} />
       <span className="min-w-0">{tone === "danger" && <span className="sr-only">Urgent: </span>}{text}</span>
     </p>
-    {action && <Button size="sm" href={action.href} className="max-sm:ml-5">{action.label}</Button>}
+    {action && <Button size="sm" href={action.href}>{action.label}</Button>}
   </li>
 );
 
@@ -64,20 +64,21 @@ const GettingReady = ({ steps }: { steps: Step[] }) => {
     <section aria-label="Before you share it" className="max-w-[40rem]">
       <ul>
         {steps.map(({ done, text, href, action }) => (
-          <li key={text} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-3.5 first:border-t">
-            <p className={cx("flex min-w-0 flex-[1_1_17rem] gap-3 text-pretty", done && "text-fg-2")}>
+          <li key={text} className="flex items-center gap-4 border-b border-line py-3.5 first:border-t sm:gap-6">
+            <p className={cx("flex min-w-0 flex-1 gap-3 text-pretty", done && "text-fg-2")}>
               <span aria-hidden className={cx("mt-0.5 grid size-4.5 shrink-0 place-items-center rounded-full border-[1.5px]", done ? "border-ok text-ok" : "border-edge")}>{done && <Check size={11} strokeWidth={3} />}</span>
               <span className="min-w-0"><span className="sr-only">{done ? "Done: " : "To do: "}</span>{text}</span>
             </p>
-            {href && action && <Button size="sm" variant={done ? "ghost" : "secondary"} href={href} className="max-sm:ml-7">{action}</Button>}
+            {href && action && <Button size="sm" variant={done ? "ghost" : "secondary"} href={href}>{action}</Button>}
           </li>
         ))}
-        <li className="flex flex-wrap items-center gap-x-6 gap-y-3 py-3.5">
-          <p className="flex min-w-0 flex-[1_1_17rem] gap-3">
+        <li className="flex items-center gap-4 py-3.5 sm:gap-6">
+          <p className="flex min-w-0 flex-1 gap-3 text-pretty">
             <span aria-hidden className="mt-0.5 size-4.5 shrink-0 rounded-full border-[1.5px] border-edge" />
+            <span className="sr-only">To do: </span>
             Share the link. This page fills in as people join.
           </p>
-          <Button size="sm" variant="primary" icon={<Copy size={14} />} onClick={() => void copy()} className="max-sm:ml-7">Copy link</Button>
+          <Button size="sm" variant="primary" icon={<Copy size={14} />} onClick={() => void copy()}>Copy link</Button>
         </li>
       </ul>
     </section>
@@ -130,7 +131,7 @@ const Contents = () => {
       <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_17rem] xl:grid-cols-[minmax(0,1fr)_19rem]">
         <Fortnight days={data.daily} />
         <section aria-label="In all">
-          <h2 className="mb-2 text-lead font-semibold">In all</h2>
+          <h2 className="flex min-h-8 items-center text-lead font-semibold">In all</h2>
           <dl>
             <Fact label="People">{users.total}</Fact>
             <Fact label="With a timetable">{users.withTimetable}</Fact>
