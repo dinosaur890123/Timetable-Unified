@@ -1,0 +1,63 @@
+/* A week in proportion. --m is one minute, and everything is placed by it. */
+.week {
+  --m: clamp(0.078rem, calc((100svh - 14.25rem) / var(--long)), 0.125rem);
+  display: grid;
+  grid-template-columns: 3.75rem repeat(5, minmax(0, 1fr));
+  column-gap: 0.5rem;
+}
+.week__head { display: flex; align-items: baseline; gap: 0.4375rem; height: 2.25rem; padding-left: 0.125rem; font-size: var(--text-body); line-height: 1.375rem; }
+.week__date { color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.week__day[data-today] .week__head, .week__day[data-today] .week__date { color: var(--accent-ink); }
+.week__column { position: relative; height: calc(var(--m) * var(--long)); }
+
+.week__time { position: absolute; left: 0; top: calc(var(--m) * var(--at)); font-size: var(--text-small); line-height: 1rem; padding-top: 0.5rem; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.week__time--gap { padding: 0; height: calc(var(--m) * var(--for)); display: flex; align-items: center; font-size: var(--text-micro); white-space: nowrap; }
+.week__gap { position: absolute; inset: calc(var(--m) * var(--at)) 0 auto; height: calc(var(--m) * var(--for)); }
+
+.week__block {
+  position: absolute; inset-inline: 0; top: calc(var(--m) * var(--at)); height: calc(var(--m) * var(--for));
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 0.125rem;
+  padding: 0.5rem 0.6875rem 0.4375rem; border-radius: 0.5625rem; overflow: hidden; text-align: left;
+  background: var(--fill); color: var(--ink); font-size: var(--text-small); line-height: 1.0625rem;
+  transition: background-color 150ms, color 200ms, scale 260ms var(--ease-spring);
+}
+button.week__block:hover { background: color-mix(in oklab, var(--fill) 84%, var(--ink)); }
+button.week__block:active { scale: 0.985; }
+.week__block:focus-visible { outline-offset: 1px; z-index: 2; }
+.week__name { font-weight: 500; font-size: var(--text-body); line-height: 1.1875rem; letter-spacing: -0.012em; max-width: 100%; overflow-wrap: anywhere; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.week__where { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; width: 100%; font-variant-numeric: tabular-nums; }
+.week__where > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.week__where > :first-child { flex-shrink: 0; max-width: 100%; }
+.week__block--short { padding-block: 0; flex-direction: row; align-items: center; }
+.week__block--short .week__name { font-size: var(--text-small); -webkit-line-clamp: 1; }
+.week__block--short .week__where { width: auto; }
+
+.week__block--empty { background: none; color: var(--fg-3); box-shadow: inset 0 0 0 1px var(--line); }
+.week__block--empty .week__name { font-size: var(--text-small); font-weight: 400; }
+button.week__block--empty:hover { background: var(--wash); }
+/* What's on now is turned inside out, and fills from the top as it goes. */
+.week__block--now { background: color-mix(in oklab, var(--ink) 86%, var(--fill)); color: var(--fill); isolation: isolate; }
+.week__block--now::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); transform: scaleY(var(--progress)); transform-origin: top; transition: transform 1s linear; }
+button.week__block--now:hover { background: color-mix(in oklab, var(--ink) 80%, var(--fill)); }
+.week__block--now.week__block--empty { --ink: var(--wash-2); background: var(--wash-2); color: var(--fg); }
+
+.week__due { position: absolute; top: 0.5rem; right: 0.5rem; min-width: 1.125rem; height: 1.125rem; padding-inline: 0.25rem; border-radius: 1rem; display: grid; place-items: center; font-size: 0.6875rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--ink); color: var(--fill); }
+.week__block--now .week__due { background: var(--fill); color: var(--ink); }
+.week__block:has(.week__due) .week__name { padding-right: 1.25rem; }
+.week__block--flag { outline: 2px solid var(--warn); outline-offset: -2px; }
+.week__flag { position: absolute; top: 0.5rem; right: 0.5rem; width: 0.5rem; height: 0.5rem; border-radius: 1rem; background: var(--warn); }
+
+/* In a break there's no block to fill, so a line says where the day is up to. In a class it's only the dot at the edge. */
+.week__now { position: absolute; inset-inline: -0.25rem 0; top: calc(var(--m) * var(--at)); height: 2px; margin-top: -1px; border-radius: 1px; background: var(--accent); z-index: 1; pointer-events: none; }
+.week__now--dot { background: none; }
+.week__now::before { content: ""; position: absolute; left: -0.1875rem; top: 50%; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--ground); }
+
+.week__break { position: absolute; inset-inline: 0; top: calc(var(--m) * var(--at)); height: calc(var(--m) * var(--for)); display: flex; align-items: center; gap: 0.75rem; font-size: var(--text-small); color: var(--fg-3); }
+.week__break::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* There isn't room for the teacher until the columns are wide. */
+@media (max-width: 1379px) { .week:not(.week--one) .week__who { display: none; } }
+
+.week--one { --m: clamp(0.078rem, calc((100svh - 12.25rem - var(--tabbar, 0px)) / var(--long)), 0.1125rem); grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: 0.5rem; }
+.week--one .week__block { padding: 0.5625rem 0.875rem; }
+.week--one .week__name { font-size: var(--text-lead); line-height: 1.375rem; }

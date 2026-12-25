@@ -1,0 +1,22 @@
+.today { display: grid; --ring: min(20rem, 100vw - 5.5rem, 40svh); }
+.today__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.today__ring { display: grid; justify-items: center; padding-block: 1.25rem 0.25rem; }
+.today__hint { font-size: var(--text-small); line-height: 1.125rem; color: var(--fg-3); padding-top: 0.75rem; text-align: center; transition: opacity 300ms; }
+.today__day { min-width: 0; padding-top: 0.75rem; animation: page-in 160ms ease; }
+
+@media (min-width: 768px) { .today { --ring: min(26rem, 44svh); } .today__ring { padding-block: 2rem 1rem; } .today__day { max-width: 40rem; width: 100%; justify-self: center; } .today__head { max-width: 40rem; width: 100%; justify-self: center; } }
+
+/* Side by side once there's room, with the ring staying put while the list scrolls. */
+@media (min-width: 1024px) {
+  .today {
+    --ring: clamp(20rem, min(38vw - 6rem, 100svh - 16rem), 33rem);
+    grid-template: "head ring" auto "day ring" 1fr / minmax(0, 1fr) var(--ring);
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: start;
+    min-height: 100svh; /* so the ring sits in the same place however long the day is */
+  }
+  .today__head { grid-area: head; max-width: 35rem; justify-self: stretch; }
+  .today__day { grid-area: day; max-width: 35rem; justify-self: stretch; padding-top: 1.75rem; }
+  .today__ring { grid-area: ring; position: sticky; top: max(2rem, calc(50svh - var(--ring) / 2 - 1.5rem)); padding: 0; }
+  .today__hint { padding-top: 1.75rem; }
+}

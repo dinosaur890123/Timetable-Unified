@@ -1,0 +1,25 @@
+/* The twelve subject colours, by index. The values and their contrast live in src/lib/client/palette.ts. */
+[data-subject="0"] { --fill: oklch(0.888 0.047 26); --ink: oklch(0.38 0.08 26); --solid: oklch(0.61 0.131 26); }
+[data-subject="1"] { --fill: oklch(0.908 0.054 95); --ink: oklch(0.38 0.079 95); --solid: oklch(0.59 0.121 95); }
+[data-subject="2"] { --fill: oklch(0.893 0.052 60); --ink: oklch(0.38 0.08 60); --solid: oklch(0.61 0.138 60); }
+[data-subject="3"] { --fill: oklch(0.888 0.047 120); --ink: oklch(0.38 0.08 120); --solid: oklch(0.605 0.125 120); }
+[data-subject="4"] { --fill: oklch(0.888 0.045 150); --ink: oklch(0.38 0.08 150); --solid: oklch(0.6 0.119 150); }
+[data-subject="5"] { --fill: oklch(0.888 0.04 181); --ink: oklch(0.38 0.064 181); --solid: oklch(0.6 0.106 181); }
+[data-subject="6"] { --fill: oklch(0.888 0.042 220); --ink: oklch(0.38 0.068 220); --solid: oklch(0.605 0.11 220); }
+[data-subject="7"] { --fill: oklch(0.888 0.011 75); --ink: oklch(0.38 0.02 75); --solid: oklch(0.61 0.031 75); }
+[data-subject="8"] { --fill: oklch(0.888 0.049 268); --ink: oklch(0.38 0.08 268); --solid: oklch(0.61 0.131 268); }
+[data-subject="9"] { --fill: oklch(0.888 0.047 297); --ink: oklch(0.38 0.08 297); --solid: oklch(0.61 0.125 297); }
+[data-subject="10"] { --fill: oklch(0.888 0.047 327); --ink: oklch(0.38 0.08 327); --solid: oklch(0.61 0.125 327); }
+[data-subject="11"] { --fill: oklch(0.888 0.047 358); --ink: oklch(0.38 0.08 358); --solid: oklch(0.61 0.131 358); }
+[data-theme="dark"] [data-subject="0"] { --fill: oklch(0.318 0.052 26); --ink: oklch(0.87 0.066 26); --solid: oklch(0.745 0.124 26); }
+[data-theme="dark"] [data-subject="1"] { --fill: oklch(0.353 0.06 95); --ink: oklch(0.87 0.066 95); --solid: oklch(0.795 0.136 95); }
+[data-theme="dark"] [data-subject="2"] { --fill: oklch(0.328 0.057 60); --ink: oklch(0.87 0.066 60); --solid: oklch(0.755 0.13 60); }
+[data-theme="dark"] [data-subject="3"] { --fill: oklch(0.323 0.052 120); --ink: oklch(0.87 0.066 120); --solid: oklch(0.755 0.118 120); }
+[data-theme="dark"] [data-subject="4"] { --fill: oklch(0.318 0.049 150); --ink: oklch(0.87 0.066 150); --solid: oklch(0.745 0.112 150); }
+[data-theme="dark"] [data-subject="5"] { --fill: oklch(0.318 0.044 181); --ink: oklch(0.87 0.053 181); --solid: oklch(0.745 0.1 181); }
+[data-theme="dark"] [data-subject="6"] { --fill: oklch(0.318 0.047 220); --ink: oklch(0.87 0.056 220); --solid: oklch(0.745 0.112 220); }
+[data-theme="dark"] [data-subject="7"] { --fill: oklch(0.318 0.012 75); --ink: oklch(0.87 0.017 75); --solid: oklch(0.745 0.029 75); }
+[data-theme="dark"] [data-subject="8"] { --fill: oklch(0.318 0.055 268); --ink: oklch(0.87 0.063 268); --solid: oklch(0.745 0.124 268); }
+[data-theme="dark"] [data-subject="9"] { --fill: oklch(0.318 0.052 297); --ink: oklch(0.87 0.066 297); --solid: oklch(0.745 0.118 297); }
+[data-theme="dark"] [data-subject="10"] { --fill: oklch(0.318 0.052 327); --ink: oklch(0.87 0.066 327); --solid: oklch(0.745 0.118 327); }
+[data-theme="dark"] [data-subject="11"] { --fill: oklch(0.318 0.052 358); --ink: oklch(0.87 0.066 358); --solid: oklch(0.745 0.124 358); }
