@@ -30,6 +30,7 @@ const UNUSED = [
   "/get-access-token",
   "/refresh-token",
   "/update-session",
+  "/error", // ours is /sign-in?error=
   "/ok",
 ];
 
@@ -105,17 +106,18 @@ const create = (db: Db) => {
 
     rateLimit: {
       enabled: true,
-      // Per IP and route. A whole school can share one IP, so these only catch floods. Guessing a password or filling
-      // someone's inbox is limited per address in beforeAuth.
+      // Per IP and route. A whole school can share one IP, so these allow a class signing up together and stop a flood.
+      // Guessing a password or filling someone's inbox is limited per address in beforeAuth. The ones that send an email
+      // are tighter, because the free plan at Resend sends 100 a day for everybody.
       window: 60,
       max: 120,
       customRules: {
         "/get-session": false,
         "/sign-in/email": { window: 60, max: 60 },
         "/sign-in/social": { window: 60, max: 60 },
-        "/sign-up/email": { window: HOUR, max: 150 },
-        "/request-password-reset": { window: HOUR, max: 60 },
-        "/send-verification-email": { window: HOUR, max: 100 },
+        "/sign-up/email": { window: HOUR, max: 60 },
+        "/request-password-reset": { window: HOUR, max: 20 },
+        "/send-verification-email": { window: HOUR, max: 30 },
         "/reset-password": { window: 600, max: 60 },
         "/change-password": { window: 600, max: 60 },
       },

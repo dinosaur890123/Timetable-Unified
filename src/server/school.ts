@@ -7,11 +7,11 @@ import { getDb } from "./db";
 import { schoolConfig } from "./db/schema";
 import { log } from "./log";
 
-/** Used until an admin saves something else. A screenshot costs a cent or two to read, so the cap is several hundred of them. */
+/** Used until an admin saves something else. A screenshot costs about 0.4 of a US cent to read, so the cap is over a thousand of them. */
 export const DEFAULT_SETTINGS: AdminSettings = {
   signupsEnabled: true,
   importsEnabled: true,
-  monthlyCapCents: 1000,
+  monthlyCapCents: 500,
   importsPerDay: 6,
 };
 

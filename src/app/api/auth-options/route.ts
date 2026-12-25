@@ -4,7 +4,7 @@ import { route } from "@/server/http/route";
 import { recentSettings } from "@/server/school";
 
 export const GET = route({ access: "public" }, async ({ request }) => {
-  // Every visitor to the sign-in page asks this, so an answer up to half a minute old will do.
-  const { signupsEnabled } = await recentSettings(schoolForHost(request.headers.get("host")).id, 30_000);
+  // Anyone at all can ask this, so it mostly answers from memory and lets the database sleep. Signing up checks again.
+  const { signupsEnabled } = await recentSettings(schoolForHost(request.headers.get("host")).id, 300_000);
   return { google: googleCredentials() !== null, signups: signupsEnabled };
 });

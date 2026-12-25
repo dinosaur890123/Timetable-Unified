@@ -16,7 +16,7 @@ import { getDb } from "@/server/db";
 import { announcement, announcementDismissal, dailyActive, feedback, importLog, job, schoolConfig, session, task, timetable, user, verification } from "@/server/db/schema";
 import { startOfDay } from "@/server/time";
 import { tidy } from "@/server/maintenance";
-import { MAX_TASKS } from "@/server/tasks";
+import { MAX_NOTES_BYTES, MAX_TASKS } from "@/server/tasks";
 import { call, person, sessionFor, withDatabase } from "@/test/server";
 
 withDatabase();
@@ -253,6 +253,17 @@ describe("tasks", () => {
     expect((await put(cookie, newTask({ title: "Changed" }))).json.task.title).toBe("Changed");
     await call(deleteTask, { method: "DELETE", params: { id: ID }, cookie });
     expect((await put(cookie, newTask({ id: crypto.randomUUID() }))).status).toBe(200);
+  });
+
+  it("can't be filled with notes until the bundle is enormous", async () => {
+    const { cookie } = await person();
+    const long = "x".repeat(2000);
+    const statuses = [];
+    for (let i = 0; i < 52; i++) statuses.push((await put(cookie, newTask({ id: i ? crypto.randomUUID() : ID, notes: long }))).status);
+    expect(statuses.filter((status) => status === 200)).toHaveLength(MAX_NOTES_BYTES / 2000);
+    expect(statuses.at(-1)).toBe(409);
+    expect((await put(cookie, newTask({ notes: "" }))).json.task.notes).toBe("");
+    expect((await put(cookie, newTask({ id: crypto.randomUUID(), notes: long }))).status).toBe(200);
   });
 
   it("are checked", async () => {

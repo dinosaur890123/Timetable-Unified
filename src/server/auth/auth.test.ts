@@ -269,7 +269,7 @@ describe("the doors that stay shut", () => {
   it("has no other way to change an account", async () => {
     const someone = await person();
     const browser = new Browser();
-    for (const path of ["/update-user", "/delete-user", "/change-email", "/link-social", "/unlink-account", "/get-access-token", "/refresh-token", "/update-session", "/admin/set-role"]) {
+    for (const path of ["/update-user", "/delete-user", "/change-email", "/link-social", "/unlink-account", "/get-access-token", "/refresh-token", "/update-session", "/error", "/admin/set-role"]) {
       const reply = await browser.call(POST, { method: "POST", path: `/api/auth${path}`, body: { role: "admin", name: "x", newEmail: "x@example.com" }, cookie: someone.cookie });
       expect(reply.status, path).toBe(404);
     }

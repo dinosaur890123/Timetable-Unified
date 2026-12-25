@@ -4,7 +4,7 @@ import { timetable } from "@/server/db/schema";
 import { route } from "@/server/http/route";
 import { saveTimetable } from "@/server/timetables";
 
-export const PUT = route({ access: "user", body: timetablePutSchema, maxBytes: 100_000 }, async ({ db, user, body }) => ({
+export const PUT = route({ access: "user", body: timetablePutSchema, maxBytes: 64_000 }, async ({ db, user, body }) => ({
   timetable: await saveTimetable(db, user.id, user.schoolId, body.timetable),
 }));
 

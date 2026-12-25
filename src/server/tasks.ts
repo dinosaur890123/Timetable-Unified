@@ -7,6 +7,8 @@ import { task } from "./db/schema";
 import { ApiError } from "./http/errors";
 
 export const MAX_TASKS = 500;
+/** All of one person's notes together. They're in every bundle, so without this one account could make its own a megabyte. */
+export const MAX_NOTES_BYTES = 100_000;
 
 const time = z.iso.datetime({ offset: true });
 /** The contract, with dates that have to be real ones. */
@@ -46,7 +48,9 @@ export const saveTask = async (db: Db, userId: string, input: Task): Promise<Tas
     .select(
       sql`select ${userId}::text, ${input.id}::uuid, ${input.title}::text, ${input.notes}::text, ${input.subjectId}::text, ${input.due}::date,
             ${input.dueSlotId}::text, ${doneAt}::timestamptz, ${past(input.createdAt)}::timestamptz, ${past(input.updatedAt)}::timestamptz
-          where (select count(*) from ${task} t where t.user_id = ${userId} and t.id <> ${input.id}::uuid) < ${MAX_TASKS}`,
+          from (select count(*) as tasks, coalesce(sum(octet_length(t.notes)), 0) as notes from ${task} t
+                where t.user_id = ${userId} and t.id <> ${input.id}::uuid) as others
+          where others.tasks < ${MAX_TASKS} and others.notes + octet_length(${input.notes}::text) <= ${MAX_NOTES_BYTES}`,
     )
     .onConflictDoUpdate({
       target: [task.userId, task.id],
@@ -60,5 +64,5 @@ export const saveTask = async (db: Db, userId: string, input: Task): Promise<Tas
 
   const [newer] = await db.select().from(task).where(and(eq(task.userId, userId), eq(task.id, input.id)));
   if (newer) return toTask(newer);
-  throw new ApiError("conflict", `You've got ${MAX_TASKS} tasks saved, which is the most there's room for. Delete some old ones first.`);
+  throw new ApiError("conflict", "You've run out of room for tasks. Delete some old ones first.");
 };

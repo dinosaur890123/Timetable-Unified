@@ -20,6 +20,8 @@ type Options<A extends Access, S extends z.ZodType | undefined> = {
   maxBytes?: number;
   /** Counted in the database for each person, on top of the everyday limit. For things that cost something or could annoy someone. */
   limit?: Rule & { name: string };
+  /** A tighter everyday limit, counted in memory. For reads big enough that asking over and over would use up the free plan. */
+  brake?: Rule & { name: string };
 };
 
 export type RouteContext<A extends Access, S extends z.ZodType | undefined> = {
@@ -60,6 +62,10 @@ export const route =
         if (!user) throw new ApiError("unauthenticated", "You're signed out. Sign in to keep going.");
         const everyday = consumeInMemory("everyday", user.id, EVERYDAY);
         if (!everyday.allowed) throw tooMany(everyday.retryAfter);
+        if (options.brake) {
+          const braked = consumeInMemory(options.brake.name, user.id, options.brake);
+          if (!braked.allowed) throw tooMany(braked.retryAfter);
+        }
         if (options.access === "admin" && user.role !== "admin") throw new ApiError("forbidden", "That's only for admins.");
         if (options.limit) {
           const verdict = await consume(options.limit.name, user.id, options.limit);

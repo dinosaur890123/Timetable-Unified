@@ -199,7 +199,7 @@ it("changes the switches, and says what changed", async () => {
   const settings = { ...DEFAULT_SETTINGS, signupsEnabled: false, monthlyCapCents: 250 };
   expect((await call(putSettings, { method: "PUT", body: { settings }, cookie })).json.settings).toEqual(settings);
   expect((await call(authOptions)).json.signups).toBe(false);
-  expect(await entries()).toMatchObject([{ action: "settings.update", detail: "sign-ups: on to off, monthly cap: US$10.00 to US$2.50" }]);
+  expect(await entries()).toMatchObject([{ action: "settings.update", detail: "sign-ups: on to off, monthly cap: US$5.00 to US$2.50" }]);
   for (const bad of [{ monthlyCapCents: -1 }, { importsPerDay: 1.5 }, { signupsEnabled: "yes" }]) {
     expect((await call(putSettings, { method: "PUT", body: { settings: { ...settings, ...bad } }, cookie })).status).toBe(400);
   }
@@ -252,7 +252,7 @@ it("adds up the numbers", async () => {
   const numbers = adminOverviewSchema.parse((await call(overview, { cookie })).json);
   expect(numbers.users).toMatchObject({ total: 2, newThisWeek: 1, withTimetable: 1 });
   expect(numbers.users.activeToday).toBeGreaterThanOrEqual(1);
-  expect(numbers.imports).toEqual({ today: 3, thisMonth: 3, failedThisMonth: 1, spendCents: 0.37, capCents: 1000, enabled: true });
+  expect(numbers.imports).toEqual({ today: 3, thisMonth: 3, failedThisMonth: 1, spendCents: 0.37, capCents: DEFAULT_SETTINGS.monthlyCapCents, enabled: true });
   expect(numbers.daily).toHaveLength(14);
   expect(numbers.daily[0]).toEqual({ date: addDays(today, -13), signups: 0, active: 4, imports: 0 });
   expect(numbers.daily[13]).toMatchObject({ date: today, signups: 1, imports: 3 });
