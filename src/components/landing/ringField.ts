@@ -255,12 +255,11 @@ export const createRingField = ({ host, scene, words, reducedMotion, waiting }: 
     });
   };
 
-  /** Scrolled so far up that not even a stray dot would show. */
-  const outOfSight = () => {
-    if (!at || !resting()) return false;
-    const { cy, w } = boxOf(scene.slot);
-    return cy < -0.8 * w;
-  };
+  /**
+   * Scrolled so far up that not even a stray dot would show, both now and in the last frame drawn. A jump down the page
+   * needs that one empty frame, or the ring stays behind where it was.
+   */
+  const outOfSight = () => resting() && [at, boxOf(scene.slot)].every(box => box !== null && box.cy < -0.8 * box.w);
 
   const loop = (now: number) => {
     if (!alive) return;

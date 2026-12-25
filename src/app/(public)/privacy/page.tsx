@@ -29,12 +29,23 @@ export default function PrivacyPage() {
           <li>Your name, email and year group.</li>
           <li>Your timetable, with the subjects, rooms and teachers’ names that are on it.</li>
           <li>Your tasks, and how you’ve set up the app.</li>
+          <li>Any feedback you send.</li>
         </ul>
+      </Part>
+
+      <Part title="What we note down">
+        <ul>
+          <li>When you last used the app.</li>
+          <li>Which browser you used, each time you sign in.</li>
+          <li>Each screenshot you add: when it was, whether it worked and what it cost us. Never the picture, or what was in it.</li>
+        </ul>
+        <p>We don’t keep your IP address.</p>
       </Part>
 
       <Part title="Screenshots">
         <p>If you add your timetable with a screenshot, the picture is sent to OpenAI to be read. Synchron doesn’t store it.</p>
-        <p>Only the timetable you check and save is kept.</p>
+        <p>OpenAI may keep it for up to 30 days to check for misuse, or longer if the law requires it or to prevent harm.</p>
+        <p>Only the timetable you check and save goes in your account.</p>
         <p>Crop out anything you don’t want to send, or type your timetable in and there’s no picture to send.</p>
       </Part>
 
@@ -53,7 +64,8 @@ export default function PrivacyPage() {
       </Part>
 
       <Part title="Download or delete it">
-        <p>In Settings you can download everything in your account, or delete all of it.</p>
+        <p>In Settings you can download everything in your account, or delete it all.</p>
+        <p>The one thing left after that is what your screenshots cost us, with nothing to say they were yours.</p>
       </Part>
 
       <Part title="Who we are">

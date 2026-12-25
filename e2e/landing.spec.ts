@@ -146,6 +146,30 @@ test.describe("with reduced motion", () => {
   });
 });
 
+test("on a phone the ring leaves the privacy page with the top of it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return getContext.call(this, kind as "webgl2", { ...options, preserveDrawingBuffer: true });
+    } as typeof getContext;
+  });
+  await page.goto("/privacy");
+  const dots = () => page.locator("canvas").evaluate((el: HTMLCanvasElement) => {
+    const copy = Object.assign(document.createElement("canvas"), { width: el.width, height: el.height }).getContext("2d")!;
+    copy.drawImage(el, 0, 0);
+    const { data } = copy.getImageData(0, 0, el.width, el.height);
+    let bright = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 70) bright++;
+    return bright;
+  });
+  await expect.poll(dots).toBeGreaterThan(200);
+  await page.evaluate(() => window.scrollTo(0, 900)); // all at once, as a link or the End key would
+  await expect.poll(dots).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(dots).toBeGreaterThan(200);
+});
+
 test("draws a plain ring where there's no WebGL", async ({ page }) => {
   await page.addInitScript(() => {
     const getContext = HTMLCanvasElement.prototype.getContext;

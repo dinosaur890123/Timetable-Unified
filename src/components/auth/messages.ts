@@ -29,6 +29,7 @@ export const explain = ({ code, status, retryAfter }: Problem, online = true): M
     case "EMAIL_ALREADY_VERIFIED": return { text: "That email is already confirmed. You can sign in.", action: "sign-in" };
     case "INVALID_NAME": return { text: `Use up to ${MAX_NAME} characters.`, field: "name" };
     case "ACCOUNT_DISABLED": return { text: "This account has been turned off. If that seems wrong, email synchron.work@gmail.com." };
+    case "NOT_SET_UP": return { text: "Synchron isn’t fully set up yet. Try again later." };
     case "EMAIL_UNAVAILABLE": return { text: "We can’t send emails right now. Try again a bit later." };
   }
   return { text: "Something went wrong at our end. Try again in a minute." };
