@@ -21,7 +21,7 @@ import { IconButton } from "../ui/IconButton";
 import { Sheet, useLast } from "../ui/Modal";
 import { Notice } from "../ui/Page";
 import { toast } from "../ui/Toast";
-import { useMedia } from "../ui/useMedia";
+import { TOUCH_ONLY, useMedia } from "../ui/useMedia";
 import { Bar } from "./Bar";
 import { ClassPanel, timeOf, titleOf } from "./ClassPanel";
 import { EditGrid, EditPager, focusSlot, type GridProps } from "./EditGrid";
@@ -54,8 +54,9 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
   const { timetable, school, user } = useBundle();
   const clock24 = useClock24();
   const today = useToday();
-  const small = useMedia("(max-width: 767px)");
-  const docked = useMedia("(min-width: 1100px)");
+  const small = useMedia("(width < 48em)");
+  const docked = useMedia("(width >= 68.75em)");
+  const touch = useMedia(TOUCH_ONLY);
   const draft = useWeekDraft(slot, work, restored);
   const { week, change, letter, letterNote, notices } = draft;
 
@@ -91,13 +92,17 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
     setBrush(null);
     show(key ? { kind: "class", key, typed: "" } : null);
   };
-  /** Closing something puts the keyboard back where it came from. */
+  /** Where the keyboard goes once what's just changed is on screen. Straight away, so the next key pressed isn't lost. */
+  const focusNext = useRef<Key | null>(null);
+  useLayoutEffect(() => {
+    if (!focusNext.current) return;
+    focusSlot(root.current, focusNext.current);
+    focusNext.current = null;
+  });
   const close = useCallback(() => {
-    setOpen((was) => {
-      if (was?.kind === "class") requestAnimationFrame(() => focusSlot(root.current, was.key));
-      return null;
-    });
-  }, []);
+    if (open?.kind === "class") focusNext.current = open.key;
+    setOpen(null);
+  }, [open]);
   const putDown = () => { setBrush(null); setMoving(null); };
 
   // ---- Changing things
@@ -194,7 +199,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
   const whichIsNow = cycle[0].when.startsWith("This week") ? `This week is week ${cycle[0].week}.` : cycle[0].monday ? `Week ${cycle[0].week} is next, ${cycle[0].when.replace(/^Next week, |^From /, "from ")}.` : "";
 
   // ---- The parts
-  const grid: GridProps = { week, slots, clock24, selected: open?.kind === "class" ? open.key : null, brush: inHand, moving, landing, onPick: pick, onPaint: paint, onMove: doMove, onClear: empty, onType: (key, typed) => show({ kind: "class", key, typed }) };
+  const grid: GridProps = { week, slots, clock24, selected: open?.kind === "class" ? open.key : null, brush: inHand, moving, landing, onPick: pick, onPaint: paint, onMove: doMove, onClear: empty, onType: (key, typed) => { setBrush(null); show({ kind: "class", key, typed }); } };
   const opened = open?.kind === "class" ? open : null;
   const openSubject = open?.kind === "subject" ? subjectOf(week, open.id) : null;
   const box = opened ? (work.boxes?.[opened.key] ?? null) : null;
@@ -209,8 +214,9 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
         // Typing down the day: the next empty period is ready for the next subject.
         if (!opened.typed) return;
         const next = nextEmpty(opened.key, slots, week);
+        focusNext.current = next ?? opened.key;
         setOpen(null);
-        if (next) { setWeekday(placeOf(next).weekday); requestAnimationFrame(() => focusSlot(root.current, next)); }
+        if (next) setWeekday(placeOf(next).weekday);
       }}
       onMove={() => { setMoving(opened.key); if (!docked) setOpen(null); }}
     />
@@ -271,10 +277,11 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
               {restored && slot !== "new" && draft.canUndo === false && <Notice>These are changes you made earlier and didn’t save.</Notice>}
             </div>
           )}
-          {small && letterPicker && !letterNote && <div className="mb-4 flex items-center justify-between gap-3"><span className="font-medium">Which week is this?</span>{letterPicker}</div>}
+          {small && letterPicker && !letterNote && <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><span className="font-medium">Which week is this?</span>{letterPicker}</div>}
           {small ? <EditPager {...grid} weekday={weekday} onWeekday={setWeekday} /> : <EditGrid {...grid} />}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 md:pl-17">
             {hasOptional && <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setOptional((o) => !o)}>{optional ? "Hide periods 0 and 6 if they’re empty" : "Class before or after school?"}</Button>}
+            {byHand && !touch && <p className="ml-auto text-small text-fg-3">Quicker with keys: arrows to move, then type a subject and press Enter</p>}
             {small && picture && <Button size="sm" variant="ghost" onClick={() => setViewing(true)}>See your picture</Button>}
             {small && !byHand && <Button size="sm" variant="ghost" onClick={() => setOpen({ kind: "subjects" })}>Names and colours</Button>}
           </div>

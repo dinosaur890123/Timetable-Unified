@@ -61,11 +61,12 @@ const openAt = async (blob: Blob, image: HTMLImageElement, width: number, height
 };
 const letGo = (source: ImageBitmap | HTMLImageElement) => { if ("close" in source) source.close(); };
 
+/** Knows how big it is, without unpacking it. */
 const load = (blob: Blob) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const url = URL.createObjectURL(blob);
     const image = new Image();
-    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onload = () => { resolve(image); setTimeout(() => URL.revokeObjectURL(url), 30_000); };
     image.onerror = () => { URL.revokeObjectURL(url); reject(new PictureError("That picture won’t open. It might be damaged, so take the screenshot again.")); };
     image.src = url;
   });

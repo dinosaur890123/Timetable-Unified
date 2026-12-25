@@ -12,8 +12,8 @@ export const Bar = ({ title, detail, onClose, closeLabel = "Close", children, cl
   <header className={cx("bar", className)}>
     <IconButton label={closeLabel} onClick={onClose} className="-ml-2.5"><X size={20} /></IconButton>
     <div className="min-w-0 flex-1">
-      {title && <h1 className="truncate text-heading font-semibold">{title}</h1>}
-      {detail && <p className="truncate text-small text-fg-2">{detail}</p>}
+      {title && <h1 className="line-clamp-2 text-heading font-semibold">{title}</h1>}
+      {detail && <p className="line-clamp-2 text-small text-fg-2">{detail}</p>}
     </div>
     {children}
   </header>

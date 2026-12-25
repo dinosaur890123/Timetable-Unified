@@ -150,7 +150,7 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
       )}
       <div className={cx("grid gap-5", doubts.length > 0 && "border-t border-line pt-5")}>
         {choosing || !subject ? (
-          <SubjectChips subjects={week.subjects} value={subject?.id ?? null} onChoose={chooseSubject} typed={typed} focus={Boolean(subject)} />
+          <SubjectChips subjects={week.subjects} value={subject?.id ?? null} onChoose={chooseSubject} typed={typed} focus={Boolean(subject) || Boolean(typed)} />
         ) : (
           <div className="grid gap-1.5">
             <span id={`${id}-subject`} className="text-small font-medium">Subject</span>

@@ -41,8 +41,7 @@ const Slot = ({ week, clock24, selected, moving, day, slot, from, focusable, pho
   const flags = flagsAt(week, key);
   if (!canFill(slot, week, key)) return null;
   const minutes = slot.end - slot.start;
-  const when = `${day.name}, ${slot.label}, ${listTime(slot.start, clock24)}`;
-  const what = subject ? [subject.name, cell.room && `room ${cell.room}`, cell.teacher].filter(Boolean).join(", ") : "empty";
+  const spoken = [cell?.room && `room ${cell.room}`, cell?.teacher, day.name, slot.label, listTime(slot.start, clock24), !subject && "empty"].filter(Boolean).join(", ");
   return (
     <button
       type="button"
@@ -50,18 +49,18 @@ const Slot = ({ week, clock24, selected, moving, day, slot, from, focusable, pho
       data-subject={subject?.colour}
       tabIndex={focusable ? 0 : -1}
       aria-pressed={selected === key || moving === key || undefined}
-      aria-label={`${when}: ${what}${flags.length ? `. To check: ${flags.map((f) => curly(f.message)).join(" ")}` : ""}`}
       className={cx("week__block slot", !subject && "week__block--empty", minutes < 40 && "week__block--short", flags.length > 0 && "slot--flag", selected === key && "slot--on", moving === key && "slot--moving")}
       style={place(from, slot)}
     >
-      <span className="week__name">{subject?.name ?? (slot.kind === "class" ? (phone ? slot.label : "") : slot.label)}</span>
+      <span className="week__name" aria-hidden={!subject || undefined}>{subject?.name ?? (slot.kind === "class" ? (phone ? slot.label : "") : slot.label)}</span>
       {subject && (cell.room || cell.teacher) && minutes >= 40 && (
-        <span className="week__where">
+        <span className="week__where" aria-hidden>
           {cell.room && <span>{cell.room}</span>}
           {cell.teacher && <span className="week__who">{cell.teacher}</span>}
         </span>
       )}
-      {flags.length > 0 && <span className="week__flag" />}
+      <span className="sr-only">{subject ? ", " : ""}{spoken}{flags.length > 0 && `. To check: ${flags.map((f) => curly(f.message)).join(" ")}`}</span>
+      {flags.length > 0 && <span aria-hidden className="week__flag" />}
     </button>
   );
 };

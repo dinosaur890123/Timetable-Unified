@@ -43,7 +43,6 @@ export const MiniTabs = ({ week, slots, weekday, onWeekday }: { week: WeekDraft;
       return (
         <button
           key={day.weekday} type="button" role="tab" id={`edit-day-${day.weekday}`} aria-selected={here} aria-controls="edit-days" tabIndex={here ? 0 : -1}
-          aria-label={unsure ? `${day.name}, ${unsure} to check` : day.name}
           onClick={(event) => { event.stopPropagation(); onWeekday(day.weekday); }}
           onKeyDown={(event) => {
             const to = event.key === "ArrowRight" ? day.weekday + 1 : event.key === "ArrowLeft" ? day.weekday - 1 : 0;
@@ -54,7 +53,8 @@ export const MiniTabs = ({ week, slots, weekday, onWeekday }: { week: WeekDraft;
           }}
           className="mini__tab"
         >
-          <span className="mini__name">{day.name.slice(0, 3)}{unsure > 0 && <span aria-hidden className="mini__flag" />}</span>
+          <span className="sr-only">{day.name}{unsure > 0 && `, ${unsure} to check`}</span>
+          <span aria-hidden className="mini__name">{day.name.slice(0, 3)}{unsure > 0 && <span aria-hidden className="mini__flag" />}</span>
           <Column week={week} slots={slots} weekday={day.weekday} />
         </button>
       );

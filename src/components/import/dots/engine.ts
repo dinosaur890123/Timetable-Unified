@@ -201,9 +201,12 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
   let slow = 0;
   let alive = true;
 
+  let resized = true;
+  const onResize = () => { resized = true; };
   const measure = () => {
+    if (!resized) return;
+    resized = false;
     const [w, h] = [window.innerWidth, window.innerHeight];
-    if (canvas.width === Math.round(w * dpr) && canvas.height === Math.round(h * dpr)) return;
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     canvas.style.width = `${w}px`;
@@ -237,6 +240,7 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
     alive = false;
     cancelAnimationFrame(raf);
     signal.removeEventListener("abort", destroy);
+    window.removeEventListener("resize", onResize);
     canvas.remove();
     release();
     canvas.width = canvas.height = 0;
@@ -278,6 +282,7 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
 
   canvas.addEventListener("webglcontextlost", () => { if (alive) giveUp(); });
   signal.addEventListener("abort", destroy);
+  window.addEventListener("resize", onResize);
   if (quiet.matches) {
     destroy();
     return null;
