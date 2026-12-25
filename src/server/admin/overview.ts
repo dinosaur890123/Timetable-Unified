@@ -5,7 +5,9 @@ import { addDays, sydneyTime, TIME_ZONE } from "@/lib/timetable/time";
 import type { CurrentUser } from "../auth/session";
 import type { Db } from "../db";
 import { dailyActive, feedback, importLog, importMonth, schoolConfig, timetable, user } from "../db/schema";
+import { emailWorks } from "../email";
 import { ApiError } from "../http/errors";
+import { importingWorks } from "../import/client";
 import { MICROS_PER_CENT } from "../import/models";
 import { settingsFrom } from "../school";
 import { midnight, monthOf, startOfDay, startOfMonth } from "../time";
@@ -16,6 +18,7 @@ type Numbers = {
   new_this_week: number;
   active_today: number;
   with_timetable: number;
+  unconfirmed: number;
   imports_today: number;
   imports_month: number;
   imports_failed: number;
@@ -36,6 +39,7 @@ export const getOverview = async (db: Db, schoolId: string, now = new Date()): P
         (select count(*)::int from ${user} where ${eq(user.schoolId, schoolId)} and ${user.createdAt} >= ${at(midnight(addDays(today, -6)))}) as new_this_week,
         (select count(*)::int from ${user} where ${eq(user.schoolId, schoolId)} and ${user.lastActiveAt} >= ${at(startOfDay(now))}) as active_today,
         (select count(*)::int from ${timetable} join ${user} on ${user.id} = ${timetable.userId} where ${eq(user.schoolId, schoolId)}) as with_timetable,
+        (select count(*)::int from ${user} where ${eq(user.schoolId, schoolId)} and ${eq(user.emailVerified, false)} and ${user.createdAt} >= ${at(midnight(addDays(today, -6)))}) as unconfirmed,
         (select count(*)::int from ${importLog} where ${eq(importLog.schoolId, schoolId)} and ${importLog.createdAt} >= ${at(startOfDay(now))}) as imports_today,
         (select count(*)::int from ${importLog} where ${eq(importLog.schoolId, schoolId)} and ${importLog.createdAt} >= ${at(startOfMonth(now))}) as imports_month,
         (select count(*)::int from ${importLog} where ${eq(importLog.schoolId, schoolId)} and ${importLog.status} = 'failed' and ${importLog.createdAt} >= ${at(startOfMonth(now))}) as imports_failed,
@@ -54,7 +58,7 @@ export const getOverview = async (db: Db, schoolId: string, now = new Date()): P
   const n = numbers.rows[0];
   const settings = settingsFrom(n.settings);
   return {
-    users: { total: n.total, newThisWeek: n.new_this_week, activeToday: n.active_today, withTimetable: n.with_timetable },
+    users: { total: n.total, newThisWeek: n.new_this_week, activeToday: n.active_today, withTimetable: n.with_timetable, unconfirmedThisWeek: n.unconfirmed },
     imports: {
       today: n.imports_today,
       thisMonth: n.imports_month,
@@ -65,6 +69,7 @@ export const getOverview = async (db: Db, schoolId: string, now = new Date()): P
     },
     daily: daily.rows.map(({ date, signups, active, imports }) => ({ date, signups, active, imports })),
     openFeedback: n.open_feedback,
+    working: { email: emailWorks(), importing: importingWorks() },
   };
 };
 
