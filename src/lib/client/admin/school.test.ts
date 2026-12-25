@@ -88,6 +88,15 @@ describe("two admins at once", () => {
     expect(school.days.map((d) => d.date)).toEqual(["2027-03-26", "2027-03-29", "2027-05-05", "2027-06-14"]);
   });
 
+  it("keeps both when they moved different periods of the same day", () => {
+    const mine = edit((s) => { s.schedules[0].slots[1].end = "09:50"; });
+    const theirs = edit((s) => { s.schedules[0].slots[4].end = "12:15"; s.schedules[0].yearGroups = [9, 10]; });
+    const { school, clashes } = mergeSchools(base, mine, theirs);
+    expect(clashes).toEqual([]);
+    expect(school.schedules[0]).toMatchObject({ yearGroups: [9, 10] });
+    expect([school.schedules[0].slots[1].end, school.schedules[0].slots[4].end]).toEqual(["09:50", "12:15"]);
+  });
+
   it("says when both changed the same thing, and keeps mine", () => {
     const mine = edit((s) => { s.schedules[0].slots[1].start = "09:00"; });
     const theirs = edit((s) => { s.schedules[0].slots[1].start = "09:05"; });
@@ -95,6 +104,9 @@ describe("two admins at once", () => {
     expect(clashes).toEqual(["the “Year 9” bells"]);
     expect(school.schedules[0].slots[1].start).toBe("09:00");
     expect(mergeSchools(base, mine, mine).clashes).toEqual([]);
+    // A period taken out by one and moved by the other can't be settled bell by bell.
+    const shorter = edit((s) => { s.schedules[0].slots.pop(); });
+    expect(mergeSchools(base, mine, shorter)).toMatchObject({ clashes: ["the “Year 9” bells"], school: { schedules: [{ slots: mine.schedules[0].slots }] } });
     expect(mergeSchools(base, base, edit((s) => { s.schedules = []; })).school.schedules).toEqual([]);
   });
 });

@@ -140,10 +140,10 @@ export const SaveBar = () => {
     <>
       {dirty && (
         <div role="region" aria-label="Changes not saved" data-unsaved className="savebar flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-block bg-raised py-2.5 pr-2.5 pl-4 shadow-float">
-          <p role="status" className="min-w-0 flex-[1_1_8rem] font-medium text-pretty">
-            {behind ? "Someone else has saved changes too" : problems.length ? <span className="text-danger">{problems.length === 1 ? problems[0].message : `${problems.length} things to fix first`}</span> : `${plural(changes.reduce((n, c) => n + c.lines.filter((l) => !l.startsWith("It was")).length, 0), "change")} not saved`}
+          <p role="status" className="min-w-0 flex-[1_1_6rem] font-medium text-pretty">
+            {behind ? "Someone else has saved changes too" : problems.length ? <span className="text-danger">{plural(problems.length, "thing")} to fix first</span> : `${plural(changes.reduce((n, c) => n + c.lines.filter((l) => !l.startsWith("It was")).length, 0), "change")} not saved`}
           </p>
-          <div className="flex shrink-0 gap-2">
+          <div className="ml-auto flex shrink-0 gap-2">
             <Button variant="ghost" onClick={() => void discard()}>Discard</Button>
             {behind ? (
               <Button variant="primary" busy={catching} onClick={() => void bringIn()}>See them</Button>

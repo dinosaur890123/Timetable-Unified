@@ -132,27 +132,39 @@ export const changedOn = (before: SchoolData, after: SchoolData, date: string) =
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** What each side made of one thing: whoever changed it wins, and `mine` if both did. */
+const settle = <T,>(old: T, my: T, their: T): { value: T; clash: boolean } => (same(old, my) ? { value: their, clash: false } : { value: my, clash: !same(old, their) && !same(my, their) });
+
+/** Two lots of changes to one day's bells. If it still has the same periods, each period is settled by itself. */
+const settleBells = (old: BellSchedule, my: BellSchedule, their: BellSchedule): { value: BellSchedule; clash: boolean } => {
+  const ids = (schedule: BellSchedule) => schedule.slots.map((slot) => slot.id).join("|");
+  if (ids(old) !== ids(my) || ids(old) !== ids(their)) return settle(old, my, their);
+  const slots = old.slots.map((slot, i) => settle(slot, my.slots[i], their.slots[i]));
+  const name = settle(old.name, my.name, their.name);
+  const years = settle(old.yearGroups, my.yearGroups, their.yearGroups);
+  return { value: { ...my, name: name.value, yearGroups: years.value, slots: slots.map((s) => s.value) }, clash: name.clash || years.clash || slots.some((s) => s.clash) };
+};
+
 /**
- * Puts one admin's changes on top of another's. Each schedule and term is taken whole from whoever changed it. If both did, `mine`
- * wins and it's named in `clashes`, so it can be checked.
+ * Puts one admin's changes on top of another's. If both changed the same thing `mine` wins, and it's named in `clashes` so it can be
+ * checked before it's saved.
  */
 export const mergeSchools = (base: SchoolData, mine: SchoolData, theirs: SchoolData): { school: SchoolData; clashes: string[] } => {
   const clashes: string[] = [];
-  const merge = <T extends { id: string }>(b: T[], m: T[], t: T[], name: (item: T) => string): T[] => {
+  const merge = <T extends { id: string }>(b: T[], m: T[], t: T[], name: (item: T) => string, both: (old: T, my: T, their: T) => { value: T; clash: boolean }): T[] => {
     const find = (list: T[], id: string) => list.find((x) => x.id === id);
-    const ids = [...new Set([...t, ...m].map((x) => x.id))];
-    return ids.flatMap((id) => {
+    return [...new Set([...t, ...m].map((x) => x.id))].flatMap((id) => {
       const [old, my, their] = [find(b, id), find(m, id), find(t, id)];
-      if (same(old, my)) return their ? [their] : [];
-      if (!same(old, their) && !same(my, their)) clashes.push(name((my ?? their ?? old)!));
-      return my ? [my] : [];
+      const { value, clash } = old && my && their ? both(old, my, their) : settle(old, my, their);
+      if (clash) clashes.push(name((my ?? their ?? old)!));
+      return value ? [value] : [];
     });
   };
   const has = (list: CalendarDay[], day: CalendarDay) => list.some((d) => same(d, day));
   return {
     school: {
-      schedules: merge(base.schedules, mine.schedules, theirs.schedules, (s) => `the “${s.name}” bells`),
-      terms: sortTerms(merge(base.terms, mine.terms, theirs.terms, termName)),
+      schedules: merge(base.schedules, mine.schedules, theirs.schedules, (s) => `the “${s.name}” bells`, settleBells),
+      terms: sortTerms(merge(base.terms, mine.terms, theirs.terms, termName, settle)),
       days: [...theirs.days.filter((d) => !has(base.days, d) || has(mine.days, d)), ...mine.days.filter((d) => !has(base.days, d) && !has(theirs.days, d))].sort((a, b) => a.date.localeCompare(b.date)),
     },
     clashes,

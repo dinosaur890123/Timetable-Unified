@@ -79,7 +79,7 @@ test("changing a bell changes a student's day", async ({ admin, student }) => {
   await admin.getByRole("link", { name: /Year 9/ }).click();
   await admin.getByLabel("Period 1 ends").fill("10:05");
   await expect(admin.getByText("Period 2 starts before Period 1 ends.", { exact: true })).toBeVisible();
-  await expect(bar(admin)).toContainText("Period 2 starts before Period 1 ends");
+  await expect(bar(admin)).toContainText("1 thing to fix first");
   await expect(bar(admin).getByRole("button", { name: /^Review/ })).toHaveCount(0);
 
   await admin.getByLabel("Period 1 ends").fill("09:50");
@@ -194,16 +194,30 @@ test("two admins at once don't undo each other", async ({ admin, browser }) => {
     await page.goto(`/admin/bells/sghs-year-9?${at("16:00")}`);
     await expect(page.getByLabel("Period 1 ends")).toBeVisible();
   }
-  await owner.getByLabel("Period 3 ends").fill("12:15");
-  await bar(owner).getByRole("button", { name: "Review and save" }).click();
+  const change = async (page: Page, period: string, end: string) => {
+    await page.getByLabel(`${period} ends`).fill(end);
+    await bar(page).getByRole("button", { name: "Review and save" }).click();
+  };
+  await change(owner, "Period 3", "12:15");
   await save(owner);
 
-  await admin.getByLabel("Period 1 ends").fill("09:50");
-  await admin.evaluate(() => window.dispatchEvent(new Event("nothing")));
-  await bar(admin).getByRole("button", { name: /Review and save|See them/ }).click();
-  if (await dialog(admin).getByRole("heading", { name: "Save these changes?" }).isVisible()) await dialog(admin).getByRole("button", { name: "Save for everyone" }).click();
+  await change(admin, "Period 1", "09:50");
+  await dialog(admin).getByRole("button", { name: "Save for everyone" }).click();
   await expect(dialog(admin).getByRole("heading", { name: "Someone else saved first" })).toBeVisible();
-  await expect(dialog(admin)).toContainText("Period 3 is 11:20 am to 12:15 pm");
+  await expect(dialog(admin)).toContainText("Period 3 is 11:20 am to 12:15 pm, instead of 11:20 am to 12:20 pm");
+  await save(admin);
+  const { school } = (await (await admin.request.get("/api/admin/school")).json()) as { school: SchoolData };
+  const ends = Object.fromEntries(school.schedules[0].slots.map((s) => [s.id, s.end]));
+  expect([ends["1"], ends["3"]]).toEqual(["09:50", "12:15"]);
+
+  // The same period, changed by both. Theirs isn't lost without a word.
+  await change(owner, "Period 5", "15:10");
+  await dialog(owner).getByRole("button", { name: "Save for everyone" }).click();
+  await expect(dialog(owner).getByRole("heading", { name: "Someone else saved first" })).toBeVisible();
+  await dialog(owner).getByRole("button", { name: "Save for everyone" }).click();
+  await expect(owner.getByText("Saved for everyone")).toBeVisible();
+  await change(admin, "Period 5", "15:15");
+  await dialog(admin).getByRole("button", { name: "Save for everyone" }).click();
   await expect(dialog(admin)).toContainText("You both changed the “Year 9” bells");
   await owner.context().close();
 });
