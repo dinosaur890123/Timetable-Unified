@@ -6,7 +6,7 @@ import { Loader } from "./Loader";
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
-const BASE = "press inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium disabled:opacity-45 aria-disabled:opacity-45";
+const BASE = "press inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium disabled:opacity-45 aria-busy:cursor-progress";
 const VARIANTS: Record<Variant, string> = {
   primary: "bg-fg text-ground hover:bg-fg/88",
   secondary: "bg-wash-2 text-fg hover:bg-fg/15",

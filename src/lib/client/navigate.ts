@@ -3,6 +3,5 @@
  * uses the router.
  */
 export const leaveFor = (path: string) => {
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
   window.location.assign(path);
 };

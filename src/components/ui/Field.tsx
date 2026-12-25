@@ -26,22 +26,24 @@ export const Field = ({ label, hint, error, hideLabel, className, children }: {
   );
 };
 
+/** Full width unless it's been given one. */
+const wide = (className?: string) => (/(?:^|[\s:])w-/.test(className ?? "") ? "" : "w-full");
 const BOX =
-  "w-full rounded-control border border-edge bg-raised text-fg placeholder:text-fg-3 transition-colors duration-150 hover:border-fg-3 " +
+  "rounded-control border border-edge bg-raised text-fg placeholder:text-fg-3 transition-colors duration-150 hover:border-fg-3 " +
   "focus-visible:border-accent-ink focus-visible:outline-offset-0 aria-invalid:border-danger disabled:opacity-45 text-body max-md:text-base";
 
 export const Input = ({ className, ref, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) => (
-  <input ref={ref} type="text" {...rest} className={cx(BOX, "h-10 px-3 pointer-coarse:h-11", className)} />
+  <input ref={ref} type="text" {...rest} className={cx(BOX, wide(className), "h-10 px-3 pointer-coarse:h-11", className)} />
 );
 
 export const Textarea = ({ className, ref, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) => (
-  <textarea ref={ref} rows={3} {...rest} className={cx(BOX, "field-sizing-content min-h-20 resize-y px-3 py-2", className)} />
+  <textarea ref={ref} rows={3} {...rest} className={cx(BOX, wide(className), "field-sizing-content min-h-20 resize-y px-3 py-2", className)} />
 );
 
 /** The browser's own select, which is better than anything we'd build on a phone. */
 export const Select = ({ className, children, ref, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) => (
   <span className={cx("relative block", className)}>
-    <select ref={ref} {...rest} className={cx(BOX, "h-10 appearance-none truncate pr-9 pl-3 pointer-coarse:h-11")}>{children}</select>
+    <select ref={ref} {...rest} className={cx(BOX, "h-10 w-full appearance-none truncate pr-9 pl-3 pointer-coarse:h-11")}>{children}</select>
     <ChevronDown size={16} aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-fg-3" />
   </span>
 );

@@ -126,7 +126,7 @@ const NameField = () => {
   return (
     <form className="flex items-center gap-3" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <span role="status" className="text-small text-fg-3">{saved ? "Saved" : ""}</span>
-      <Input id="settings-name" value={name} maxLength={40} autoComplete="name" onChange={(e) => { setName(e.target.value); setSaved(false); }} onBlur={save} className="w-56 max-md:w-full" />
+      <Input id="settings-name" value={name} maxLength={40} autoComplete="name" onChange={(e) => { setName(e.target.value); setSaved(false); }} onBlur={save} className="w-56 max-w-full" />
     </form>
   );
 };

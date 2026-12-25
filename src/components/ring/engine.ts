@@ -61,7 +61,7 @@ const readPaint = (): Paint => {
   const towards = (colour: Rgb, to: number, by: number): Rgb => colour.map((v) => mix(v, to, by)) as Rgb;
   return {
     paper,
-    neutral: paper ? [0.16, 0.135, 0.11] : [0.957, 0.922, 0.855],
+    neutral: paper ? [0.33, 0.29, 0.245] : [0.957, 0.922, 0.855],
     lit: paper ? towards(lit, 0, 0.08) : towards(lit, 0, 0.12),
     litHigh: paper ? lit : towards(lit, 1, 0.22),
     warm: paper ? [0.62, 0.39, 0.02] : [0.98, 0.7, 0.24],
