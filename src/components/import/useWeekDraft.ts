@@ -43,7 +43,7 @@ export const useWeekDraft = (slot: Slot, work: Work, restored: boolean) => {
     reset: useCallback((to: WeekDraft) => setHistory((h) => record(h, to)), []),
     ...about,
     setLetter: useCallback((letter: Week) => setAbout((a) => ({ ...a, letter, letterNote: null })), []),
-    dismissNotice: useCallback((message: string) => setAbout((a) => ({ ...a, notices: a.notices.filter((n) => n !== message) })), []),
+    dismissNotices: useCallback(() => setAbout((a) => ({ ...a, notices: [] })), []),
     setAsked: useCallback(() => setAbout((a) => ({ ...a, asked: true })), []),
     started,
     wouldBeLost: useCallback(() => atRisk.current, []),

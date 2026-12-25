@@ -28,6 +28,12 @@ export const Crop = ({ picture, box, shape, className }: { picture: Shown; box: 
   );
 };
 
+/** All of it, small. */
+export const Whole = ({ picture }: { picture: Shown }) => (
+  // eslint-disable-next-line @next/next/no-img-element -- it's the student's own file, straight from this device
+  <img src={picture.url} alt="" width={picture.width} height={picture.height} draggable={false} className="max-h-56 w-full object-contain" />
+);
+
 type View = { x: number; y: number; scale: number };
 const MOST = 8;
 

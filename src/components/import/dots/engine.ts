@@ -69,6 +69,25 @@ const readColours = (colours: string[]) => {
   });
 };
 
+/** The colour there's most of, which in a screenshot is what's behind everything. */
+const commonest = (bitmap: ImageBitmap): [number, number, number] => {
+  const size = 48;
+  const context = Object.assign(document.createElement("canvas"), { width: size, height: size }).getContext("2d", { willReadFrequently: true });
+  if (!context) return [0, 0, 0];
+  context.imageSmoothingEnabled = false;
+  context.drawImage(bitmap, 0, 0, size, size);
+  const { data } = context.getImageData(0, 0, size, size);
+  const seen = new Map<number, { n: number; at: number }>();
+  for (let i = 0; i < data.length; i += 4) {
+    const near = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+    const found = seen.get(near);
+    if (found) found.n++;
+    else seen.set(near, { n: 1, at: i });
+  }
+  const { at } = [...seen.values()].reduce((a, b) => (b.n > a.n ? b : a));
+  return [data[at] / 255, data[at + 1] / 255, data[at + 2] / 255];
+};
+
 /** How many tiles across and down: fine enough to be dots, and few enough for a phone. */
 export const tilesFor = (width: number, height: number) => {
   const wanted = clamp(width / 165, 3.6, 6.5);
@@ -76,25 +95,33 @@ export const tilesFor = (width: number, height: number) => {
   return { across: Math.max(1, Math.round(width / size)), down: Math.max(1, Math.round(height / size)) };
 };
 
-/** For each tile, where it goes. A class's tiles keep their places in it, so it arrives in one piece. */
+/** A dot that grows much bigger than this looks like a blob, so it comes apart into a few. */
+const BIGGEST_DOT = 11;
+const PER_DOT = 14;
+
+/** For each dot, where it goes. A class's dots keep their places in it, so it arrives in one piece. */
 export const planLanding = (tiles: { across: number; down: number }, landings: Omit<Landing, "colour">[], colours: [number, number, number][]) => {
   const { across, down } = tiles;
-  const plan = new Float32Array(across * down * 12);
-  for (let i = 0; i < across * down; i++) plan[i * 12 + 11] = -1;
+  const plan: number[] = [];
+  const taken = new Uint8Array(across * down);
   landings.forEach(({ from, to, after }, n) => {
     const x0 = clamp(Math.round(from.x * across), 0, across - 1);
     const y0 = clamp(Math.round(from.y * down), 0, down - 1);
     const columns = clamp(Math.round((from.x + from.w) * across) - x0, 1, across - x0);
     const rows = clamp(Math.round((from.y + from.h) * down) - y0, 1, down - y0);
-    const [w, h] = [to.width / columns, to.height / rows];
-    for (let row = 0; row < rows; row++) {
-      for (let column = 0; column < columns; column++) {
-        const at = ((y0 + row) * across + x0 + column) * 12;
-        plan.set([to.left + (column + 0.5) * w, to.top + (row + 0.5) * h, w / 2, h / 2, to.left, to.top, to.width, to.height, ...colours[n], after], at);
+    const split = (length: number) => clamp(Math.round(length / BIGGEST_DOT), 1, 4);
+    const [wide, tall] = [split(to.width / columns), split(to.height / rows)];
+    const [w, h] = [to.width / columns / wide, to.height / rows / tall];
+    for (let row = 0; row < rows * tall; row++) {
+      for (let column = 0; column < columns * wide; column++) {
+        const [x, y] = [x0 + Math.floor(column / wide), y0 + Math.floor(row / tall)];
+        taken[y * across + x] = 1;
+        plan.push(to.left + (column + 0.5) * w, to.top + (row + 0.5) * h, w / 2, h / 2, to.left, to.top, to.width, to.height, ...colours[n], after, x, y);
       }
     }
   });
-  return plan;
+  taken.forEach((used, i) => { if (!used) plan.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, i % across, Math.floor(i / across)); });
+  return new Float32Array(plan);
 };
 
 export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }: Options, signal: AbortSignal): Promise<Dots | null> => {
@@ -116,11 +143,12 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
     return null;
   }
 
+  const behind = commonest(bitmap);
   let program: WebGLProgram;
   let texture: WebGLTexture;
   let plan: WebGLBuffer;
   const tiles = tilesFor(first.width, first.height);
-  const count = tiles.across * tiles.down;
+  let count = tiles.across * tiles.down;
   try {
     program = compile(gl);
     gl.bindVertexArray(gl.createVertexArray());
@@ -131,9 +159,9 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
     plan = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, plan);
     gl.bufferData(gl.ARRAY_BUFFER, planLanding(tiles, [], []), gl.STATIC_DRAW);
-    for (const index of [1, 2, 3]) {
+    for (const [index, size] of [[1, 4], [2, 4], [3, 4], [4, 2]]) {
       gl.enableVertexAttribArray(index);
-      gl.vertexAttribPointer(index, 4, gl.FLOAT, false, 48, (index - 1) * 16);
+      gl.vertexAttribPointer(index, size, gl.FLOAT, false, PER_DOT * 4, (index - 1) * 16);
       gl.vertexAttribDivisor(index, 1);
     }
     texture = gl.createTexture();
@@ -195,6 +223,7 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
     gl.uniform4f(at("uStage"), area.left, area.top, area.width, area.height);
     gl.uniform2f(at("uTiles"), tiles.across, tiles.down);
     gl.uniform3fv(at("uGround"), ground);
+    gl.uniform3fv(at("uBehind"), behind);
     // One long glide from side to side, then a breath.
     const beat = LENS_SECONDS + LENS_REST;
     const pass = clamp(((time - LOOSEN_SECONDS * 0.8) % beat) / LENS_SECONDS);
@@ -264,7 +293,9 @@ export const createDots = async ({ picture, stage, corners, onReady, onGiveUp }:
       new Promise((resolve) => {
         if (!alive || !landings.length) return resolve();
         gl.bindBuffer(gl.ARRAY_BUFFER, plan);
-        gl.bufferData(gl.ARRAY_BUFFER, planLanding(tiles, landings, readColours(landings.map((l) => l.colour))), gl.STATIC_DRAW);
+        const going = planLanding(tiles, landings, readColours(landings.map((l) => l.colour)));
+        gl.bufferData(gl.ARRAY_BUFFER, going, gl.STATIC_DRAW);
+        count = going.length / PER_DOT;
         last = performance.now();
         landing = resolve;
       }),

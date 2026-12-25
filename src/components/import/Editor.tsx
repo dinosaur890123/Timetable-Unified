@@ -26,7 +26,7 @@ import { Bar } from "./Bar";
 import { ClassPanel, timeOf, titleOf } from "./ClassPanel";
 import { EditGrid, EditPager, focusSlot, type GridProps } from "./EditGrid";
 import { nextEmpty, slotsFor } from "./grid";
-import { PictureDialog, type Shown } from "./PictureView";
+import { PictureDialog, Whole, type Shown } from "./PictureView";
 import { SubjectPanel } from "./SubjectPanel";
 import { SubjectBench, SubjectList, SubjectTray } from "./Subjects";
 import { useWeekDraft, type Work } from "./useWeekDraft";
@@ -258,14 +258,20 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
           {(problem || letterNote || notices.length > 0 || (restored && slot !== "new")) && (
             <div className="mb-5 grid max-w-[46rem] gap-3">
               {problem && <div role="alert"><Notice tone="danger" action={<Button size="sm" onClick={() => void save()}>Try again</Button>}>{problem}</Notice></div>}
-              {letterNote && <Notice tone="warn" action={<Button size="sm" onClick={() => draft.setLetter(letter)}>It’s week {letter}</Button>}>{curly(letterNote)} {whichIsNow}</Notice>}
-              {notices.map((message) => (
-                <Notice key={message} tone="warn" action={<Button size="sm" variant="ghost" onClick={() => draft.dismissNotice(message)} aria-label={`Got it: ${curly(message)}`}>Got it</Button>}>{curly(message)}</Notice>
-              ))}
+              {letterNote && (
+                <Notice tone="warn" action={(["A", "B"] as const).map((w) => <button key={w} type="button" onClick={() => draft.setLetter(w)} className="answer press">Week {w}</button>)}>
+                  {curly(letterNote)} {whichIsNow}
+                </Notice>
+              )}
+              {notices.length > 0 && (
+                <Notice tone="warn" action={<Button size="sm" onClick={draft.dismissNotices}>Got it</Button>}>
+                  {notices.length === 1 ? curly(notices[0]) : <span className="grid gap-1.5">{notices.map((message) => <span key={message}>{curly(message)}</span>)}</span>}
+                </Notice>
+              )}
               {restored && slot !== "new" && draft.canUndo === false && <Notice>These are changes you made earlier and didn’t save.</Notice>}
             </div>
           )}
-          {small && letterPicker && <div className="mb-4 flex items-center justify-between gap-3"><span className="font-medium">Which week is this?</span>{letterPicker}</div>}
+          {small && letterPicker && !letterNote && <div className="mb-4 flex items-center justify-between gap-3"><span className="font-medium">Which week is this?</span>{letterPicker}</div>}
           {small ? <EditPager {...grid} weekday={weekday} onWeekday={setWeekday} /> : <EditGrid {...grid} />}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 md:pl-17">
             {hasOptional && <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setOptional((o) => !o)}>{optional ? "Hide periods 0 and 6 if they’re empty" : "Class before or after school?"}</Button>}
@@ -291,8 +297,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
                 {picture && (
                   <section className="grid gap-2.5">
                     <button type="button" onClick={() => setViewing(true)} aria-label="Open your picture" className="crop-button">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- it's the student's own file, straight from this device */}
-                      <img src={picture.url} alt="" width={picture.width} height={picture.height} className="max-h-56 w-full object-contain" />
+                      <Whole picture={picture} />
                       <span aria-hidden className="crop-button__hint"><Maximize2 size={14} /></span>
                     </button>
                     <button type="button" onClick={onAnotherPicture} className="hit justify-self-start text-small font-medium text-fg-2 underline-offset-4 hover:text-fg hover:underline">Use a different picture</button>

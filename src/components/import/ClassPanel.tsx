@@ -13,7 +13,7 @@ import type { BellSchedule, Subject } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { Field, Input } from "../ui/Field";
-import { Crop, type Shown } from "./PictureView";
+import { Crop, Whole, type Shown } from "./PictureView";
 import { SubjectDot } from "../app/SubjectTile";
 import { SubjectChips } from "./SubjectChips";
 
@@ -129,9 +129,9 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
 
   return (
     <div className="grid gap-5">
-      {picture && box && (
-        <button type="button" onClick={onOpenPicture} aria-label="See it in your picture" className="crop-button">
-          <Crop picture={picture} box={box} shape={2.5} />
+      {picture && (box || doubts.length > 0) && (
+        <button type="button" onClick={onOpenPicture} aria-label={box ? "See it in your picture" : "Open your picture"} className="crop-button">
+          {box ? <Crop picture={picture} box={box} shape={2.5} /> : <Whole picture={picture} />}
           <span aria-hidden className="crop-button__hint"><Maximize2 size={14} /></span>
         </button>
       )}

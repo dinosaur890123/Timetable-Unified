@@ -79,7 +79,7 @@ export const StartScreen = ({ letter, schoolYear, unfinished, problem, onFile, o
       {unfinished && (
         <section aria-label="Unfinished" className="start__unfinished">
           <MiniWeek week={unfinished.week} slots={unfinished.slots} className="mini--card" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_9rem]">
             <h2 className="font-medium">Week {unfinished.letter} isn’t finished</h2>
             <p className="text-small text-fg-2">{plural(countClasses(unfinished.week), "class", "classes")} so far, kept on this device.</p>
           </div>

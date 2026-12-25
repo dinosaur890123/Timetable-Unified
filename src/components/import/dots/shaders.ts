@@ -9,12 +9,13 @@ layout(location = 0) in vec2 corner;   // -1 to 1
 layout(location = 1) in vec4 toPlace;  // where it's going: middle, then half its size there
 layout(location = 2) in vec4 toBlock;  // the class it becomes part of: x, y, width, height
 layout(location = 3) in vec4 toColour; // that class's colour, then how long it waits. Less than 0 if it isn't needed
+layout(location = 4) in vec2 cell;     // which piece of the picture it is, across and down
 
 uniform vec2 uView;       // the window
 uniform vec4 uStage;      // the picture: x, y, width, height
 uniform vec2 uTiles;      // how many across and down
 uniform float uTime, uLoose, uLens, uLensOn, uLand, uLod, uDpr;
-uniform vec3 uGround;
+uniform vec3 uGround, uBehind; // the page, and whatever most of the picture is
 uniform sampler2D uPicture;
 
 out vec2 vAt;             // from the middle of the tile
@@ -35,7 +36,6 @@ float random(vec2 p) {
 float ease(float t) { return t < .5 ? 4. * t * t * t : 1. - pow(-2. * t + 2., 3.) * .5; }
 
 void main() {
-  vec2 cell = vec2(float(gl_InstanceID % int(uTiles.x)), float(gl_InstanceID / int(uTiles.x)));
   vec2 part = (cell + .5) / uTiles;
   float r = random(cell), r2 = random(cell + 71.3);
   vec2 tile = uStage.zw / uTiles;
@@ -48,9 +48,9 @@ void main() {
   float across = (part.x - uLens) / .085;
   loose *= 1. - exp(-across * across) * uLensOn;
 
-  // What stands out from the page is a big dot, and what's nearly the page's own colour is a small one.
-  float stands = clamp(length(own - uGround) * 1.25, 0., 1.);
-  float dotSize = mix(.24, .8, sqrt(stands));
+  // What stands out is a big dot. The page's own colour, and the empty part of the picture, are only pinpricks.
+  float stands = clamp(min(length(own - uGround), length(own - uBehind)) * 1.6, 0., 1.);
+  float dotSize = mix(.2, .8, sqrt(stands));
   vec2 middle = from + vec2(sin(uTime * .9 + r * 6.3 + part.y * 5.), cos(uTime * .7 + r2 * 6.3 + part.x * 4.)) * tile * .16 * loose;
   vec2 halfSize = tile * .5 * mix(1., dotSize, loose);
   float round = loose;
@@ -66,14 +66,15 @@ void main() {
       alpha *= 1. - gone;
       halfSize *= 1. - gone * .6;
     } else {
-      float t = clamp((uLand - toColour.a - r * .07) / .56, 0., 1.);
+      // Several can come out of one, so what sets each apart is where it's going.
+      float own1 = random(toPlace.xy), own2 = random(toPlace.yx + 17.);
+      float t = clamp((uLand - toColour.a - own1 * .07) / .56, 0., 1.);
       float e = ease(t);
       vec2 way = toPlace.xy - from;
       vec2 side = vec2(-way.y, way.x) * .11;
-      middle = mix(middle, toPlace.xy, e) + side * sin(e * 3.14159) * (r2 - .3);
+      middle = mix(middle, toPlace.xy, e) + side * sin(e * 3.14159) * (own2 - .3);
       float flat_ = smoothstep(.72, 1., t);
-      float dotHalf = max(min(toPlace.z, toPlace.w) * .82, min(halfSize.x, halfSize.y));
-      vec2 flying = mix(halfSize, vec2(dotHalf), smoothstep(0., .6, t));
+      vec2 flying = mix(halfSize, vec2(min(toPlace.z, toPlace.w) * .84), smoothstep(0., .6, t));
       halfSize = mix(flying, toPlace.zw, flat_);
       round = mix(max(round, smoothstep(0., .25, t)), 0., flat_);
       colour = vec4(mix(own, toColour.rgb, smoothstep(.3, .96, t)), max(loose, smoothstep(0., .2, t)));
