@@ -13,7 +13,7 @@
  */
 
 /** Pages that work without a connection. */
-export const APP_PAGES = ["/today", "/week", "/tasks", "/settings"];
+export const APP_PAGES = ["/today", "/week", "/tasks", "/settings", "/import"];
 
 export const workerSource = (version: string) => `"use strict";
 const CACHE = ${JSON.stringify(`synchron-${version}`)};
