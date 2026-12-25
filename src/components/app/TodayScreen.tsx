@@ -119,9 +119,8 @@ export const TodayScreen = () => {
   const back = () => { dropScrub(); backToNow(); };
   useHotkeys({ ArrowLeft: () => step(-1), ArrowRight: () => step(1), Escape: back });
 
-  const slots = useMemo(() => new Set(blocks.flatMap((b) => b.ids)), [blocks]);
-  const due = useMemo(() => tasksOn(tasks, shown.date, slots), [tasks, shown.date, slots]);
-  const onToday = useMemo(() => (shown.date === today ? [] : tasksOn(tasks, today, new Set()).loose), [tasks, shown.date, today]);
+  const due = useMemo(() => tasksOn(tasks, shown.date, blocks), [tasks, shown.date, blocks]);
+  const onToday = useMemo(() => (shown.date === today ? [] : tasksOn(tasks, today, []).loose), [tasks, shown.date, today]);
 
   const describe = (at: number | null) => {
     const minutes = at ?? (live ? minute : null);

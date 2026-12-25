@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "@/lib/api/contract";
 import { sghs } from "@/lib/schools/sghs";
-import type { Context } from "@/lib/timetable/engine";
+import { resolveDay, type Context } from "@/lib/timetable/engine";
 import { sampleTimetable } from "@/lib/timetable/fixtures";
+import type { Timetable } from "@/lib/timetable/types";
+import { toBlocks } from "./day";
 import { nextLessonOf, parseTask } from "./parse-task";
 import { dayAsked, search } from "./search";
 import { doneTasks, dueStart, groupTasks, isOverdue, tasksOn } from "./tasks";
@@ -76,8 +78,36 @@ describe("the list", () => {
     expect(doneTasks(tasks, new Set(["done"]))).toHaveLength(0);
   });
   it("ties tasks to classes on the day", () => {
-    const { bySlot, loose } = tasksOn(tasks, now.date, new Set(["2"]));
+    const slots = resolveDay(context, now.date).slots.filter((s) => s.id === "2");
+    const { bySlot, loose } = tasksOn(tasks, now.date, slots);
     expect([bySlot.get("2")?.length, loose.map((t) => t.id)]).toEqual([1, ["p4", "anytime", "done"]]);
+  });
+  it("only puts a task under a class in its own subject", () => {
+    // Monday 11 May, week B: English, Mathematics, Science, Visual Arts, Textiles.
+    const under = (extra: Partial<Task>, use: Context = context) => {
+      const { bySlot, loose } = tasksOn([task("t", { due: now.date, ...extra })], now.date, toBlocks(resolveDay(use, now.date).slots));
+      return loose.length ? "that day" : [...bySlot.keys()][0];
+    };
+    expect(under({ subjectId: "mathematics", dueSlotId: "2" })).toBe("2");
+    expect(under({ subjectId: "mathematics", dueSlotId: "4" }), "the slot has something else in it").toBe("2");
+    expect(under({ subjectId: "mathematics" }), "no slot, but the subject is on").toBe("2");
+    expect(under({ subjectId: "geography", dueSlotId: "2" }), "no lesson that day").toBe("that day");
+    expect(under({ dueSlotId: "2" }), "no subject to disagree with").toBe("2");
+    expect(under({})).toBe("that day");
+
+    // A new timetable, with Mathematics moved to period 5 and Geography gone. Then one where the week isn't there at all.
+    const { timetable } = context as { timetable: Timetable };
+    const moved: Context = { ...context, timetable: { ...timetable, lessons: timetable.lessons.map((l) => (l.week === "B" && l.weekday === 1 ? { ...l, subjectId: { "2": "textiles-technology", "5": "mathematics" }[l.slotId] ?? l.subjectId } : l)) } };
+    expect(under({ subjectId: "mathematics", dueSlotId: "2" }, moved)).toBe("5");
+    expect(under({ subjectId: "mathematics", dueSlotId: "2" }, { ...context, timetable: null })).toBe("that day");
+    expect(under({ subjectId: "mathematics", dueSlotId: "2" }, { ...context, flipWeeks: true })).toBe("4");
+    const late = task("t", { due: now.date, subjectId: "mathematics", dueSlotId: "2" });
+    expect([dueStart(context, late), dueStart(moved, late), dueStart({ ...context, timetable: null }, late)]).toEqual([600, 860, null]);
+    expect(isOverdue(moved, late, { ...now, minutes: 700 })).toBe(false);
+  });
+  it("finds a double by either of its slots", () => {
+    const thursday = toBlocks(resolveDay(context, "2026-05-14").slots); // sport runs over Hive and period 5
+    for (const dueSlotId of ["HR", "5"]) expect(tasksOn([task("t", { due: "2026-05-14", subjectId: "sport", dueSlotId })], "2026-05-14", thursday).bySlot.get("HR")).toHaveLength(1);
   });
   it("knows when something's late", () => {
     expect(isOverdue(context, tasks[1], now)).toBe(false);

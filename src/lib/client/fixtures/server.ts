@@ -110,9 +110,14 @@ const tasksFor = (timetable: Timetable | null, school: SchoolData, date: string)
   const make = (title: string, subjectId: string | null, when: string | null, extra: Partial<Task> = {}): Task => ({
     id: uuid(), title, notes: "", subjectId, due: when, dueSlotId: null, doneAt: null, createdAt: iso(30 * HOUR), updatedAt: iso(30 * HOUR), ...extra,
   });
+  // Something that makes sense for whichever subject is second that day.
   const second = day?.slots.filter((s) => s.kind === "class" && s.lesson)[1]?.lesson?.subjectId ?? "mathematics";
+  const homework: Record<string, string> = {
+    mathematics: "Exercise 7C, odd numbers", english: "Annotate the poem", science: "Prac write-up", pdhpe: "Bring a hat and water bottle", "visual-arts": "Two pages in the art diary",
+    geography: "Finish the climate graph", "design-technology": "Sketch three ideas for the lamp", "textiles-technology": "Bring thread and bobbins",
+  };
   return [
-    make("Exercise 7C, odd numbers", second, due, { dueSlotId: slot(second) }),
+    make(homework[second] ?? "Bring permission note", second, due, { dueSlotId: slot(second) }),
     make("Bring art diary", null, due),
     make("Finish lab report on reaction rates", "science", addDays(due, 2), { notes: "Graph on page 2 still needs units." }),
     make("Read to chapter 9", "english", addDays(due, 3)),

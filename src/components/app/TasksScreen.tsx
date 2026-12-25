@@ -72,7 +72,7 @@ const Line = ({ task, group, editing, onEdit, onDone }: { task: Task; group: Tas
   const done = Boolean(task.doneAt);
   const late = !done && isOverdue(context, task, { date, minutes });
   // Under "Today" the day goes without saying, so it's only the class.
-  const said = sayDue(context, { due: task.due, dueSlotId: task.dueSlotId }, date);
+  const said = sayDue(context, task, date);
   const due = said && (group === "today" || group === "tomorrow") ? (said.split(", ")[1] ?? null) : said;
   return (
     <m.li layout="position" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={FOLD} className="task">
@@ -81,7 +81,8 @@ const Line = ({ task, group, editing, onEdit, onDone }: { task: Task; group: Tas
       ) : (
         <div className="task__row">
           <Checkbox round checked={done} onChange={(on) => onDone(task, on)} label={`Done: ${task.title}`} className="mt-3.25" />
-          <button type="button" onClick={() => onEdit(task.id)} className="task__open" aria-label={`Edit ${task.title}`}>
+          <button type="button" onClick={() => onEdit(task.id)} className="task__open">
+            <span className="sr-only">Edit </span>
             <span className="task__text">
               <span className={cx("task__title", done && "task__title--done")}><span>{task.title}</span></span>
               {task.notes && <span className="task__notes">{task.notes}</span>}
