@@ -91,7 +91,7 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
   const likely = asked ?? (has("A") !== has("B") ? (has("A") ? "B" : "A") : cycleAt(context, today)[0].week);
 
   const reader = useReader(schedule, ({ draft, boxes }, { picture: read }) => {
-    const { week, notices, weekNote } = fromImport(draft);
+    const { week, notices, weekNote } = fromImport(draft, schedule);
     const work: Work = { ...who, origin: "picture", letter: draft.week ?? likely, letterNote: weekNote, notices, week, boxes, asked: false };
     keepDraft("new", work);
     setPicture(read);
@@ -215,18 +215,19 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
     // Asked for by letter, a week that's saved is opened to be changed. From here it's being typed in again.
     go({ by: "hand", week: asked && !has(asked) ? asked : null }, stepNow() === "reading" ? "replace" : "push");
   };
-  const slot: Slot = byHand && asked && has(asked) ? `edit-${asked}` : "new";
-  const opening = (): { work: Work; restored: boolean } => {
+  /** Worked out once, on the way in. Saving a new week makes it a saved week, and that mustn't change what's open while it's being saved. */
+  const opening = (): Opening => {
+    const slot: Slot = byHand && asked && has(asked) ? `edit-${asked}` : "new";
     if (slot !== "new") {
       const mine = readDraft(slot, who);
-      return { restored: Boolean(mine), work: mine ?? { ...who, origin: "edit", letter: asked!, letterNote: null, notices: [], week: fromTimetable(saved, asked), boxes: null, asked: false } };
+      return { slot, restored: Boolean(mine), work: mine ?? { ...who, origin: "edit", letter: asked!, letterNote: null, notices: [], week: fromTimetable(saved, asked), boxes: null, asked: false } };
     }
     const mine = readDraft("new", who);
-    if (mine && (!byHand || mine.origin !== "picture")) return { restored: !handover, work: mine };
-    if (handover && !byHand) return { restored: false, work: handover };
-    return { restored: false, work: { ...who, origin: "hand", letter: likely, letterNote: null, notices: [], week: { ...EMPTY, ...fromTimetable(saved, null) }, boxes: null, asked: false } };
+    if (mine && (!byHand || mine.origin !== "picture")) return { slot, restored: !handover, work: mine };
+    if (handover && !byHand) return { slot, restored: false, work: handover };
+    return { slot, restored: false, work: { ...who, origin: "hand", letter: likely, letterNote: null, notices: [], week: { ...EMPTY, ...fromTimetable(saved, null) }, boxes: null, asked: false } };
   };
-  const close = () => {
+  const close = (slot: Slot = "new") => {
     const unsaved = view === "edit" ? readDraft(slot, who) : null;
     const back = window.location.pathname + window.location.search;
     router.push(slot === "new" ? "/today" : "/settings");
@@ -237,7 +238,7 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
     <>
       {view === "start" && (
         <StartScreen
-          letter={asked} schoolYear={schoolYear} problem={problem} onFile={(file) => void read(file)} onByHand={() => void startByHand()} onClose={close}
+          letter={asked} schoolYear={schoolYear} problem={problem} onFile={(file) => void read(file)} onByHand={() => void startByHand()} onClose={() => close()}
           unfinished={kept && countClasses(kept.week) ? { letter: kept.letter, week: kept.week, slots: slotsFor(schedule, kept.week, false) } : null}
           onCarryOn={() => go({ step: "check" })}
           onDiscard={() => { dropDraft("new"); void dropPicture(); setHandover(null); setPicture(null); }}
@@ -252,10 +253,10 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
       )}
       {view === "edit" && (
         <div ref={editor} className="page">
-          <Opened key={`${slot} ${byHand}`} open={opening}>
-            {({ work, restored }) => (
+          <Opened key={`${byHand} ${asked}`} open={opening}>
+            {({ slot, work, restored }) => (
               <Editor
-                slot={slot} work={work} restored={restored} schedule={schedule} picture={work.origin === "picture" ? shownFrom(picture) : null} landing={landing} onClose={close}
+                slot={slot} work={work} restored={restored} schedule={schedule} picture={work.origin === "picture" ? shownFrom(picture) : null} landing={landing} onClose={() => close(slot)}
                 onAnotherPicture={() => go({ week: asked })}
                 onSaved={(letter) => {
                   void dropPicture();
@@ -288,7 +289,8 @@ const Flow = ({ schedule }: { schedule: BellSchedule }) => {
 };
 
 /** Works out what to open once, when it's opened, and hands over the same thing from then on. */
-const Opened = ({ open, children }: { open: () => { work: Work; restored: boolean }; children: (opened: { work: Work; restored: boolean }) => React.ReactNode }) => {
+type Opening = { slot: Slot; work: Work; restored: boolean };
+const Opened = ({ open, children }: { open: () => Opening; children: (opened: Opening) => React.ReactNode }) => {
   const [opened] = useState(open);
   return children(opened);
 };

@@ -105,6 +105,9 @@ very large windows scale the root (17, 18, then 20px) so the app fills them inst
 | 768 to 1023 | Rail, 80px, icon over label | One column, 40px sides. The week is a grid from here up |
 | 1024 and up | Sidebar, 240px, on the page's own ground behind a hairline | 56px sides, up to 1120px, from the left |
 
+Importing (`/import`) is the one signed-in place without navigation: a bar with a cross, the work, and on phones the next step along the
+bottom. It's a job with an end, and the week and Save need the room.
+
 A page is a `.wrap` (or `.wrap wrap--wide` for a table or a grid) starting with a `PageHeader`: title, one line under it, actions on the
 right. Content is left-aligned. Text columns stop at 640px.
 
@@ -138,6 +141,8 @@ off), disabled (45%, and say why nearby if it isn't obvious), busy (label stays,
 | `app/DayList` | A day as rows |
 | `app/WeekGrid` | Five days in proportion to time, and `DayColumn` for one on a phone. Give it `daysOf(schedule, timetable, week, null, false)`, `onPick`, `flags` (why a class needs checking) and `emptyLabel` to edit with it |
 | `app/GapNotice` | Why classes are missing, and the button that fixes it |
+| `import/EditGrid` | The same grid to change: choose, paint, drag and type, with roll call as a slot of its own. `EditPager` for phones |
+| `import/MiniWeek` | A whole week in miniature, just its colours |
 | `ring/DayRing` | See below |
 
 **A class in a list** is time, tile, name over teacher, room. The room is on the right in `text-lead`, because it's what people
@@ -159,6 +164,7 @@ Things move because something happened, and get out of the way quickly.
 | Changing page or day | New content fades in over 160ms. It doesn't slide and nothing waits for it |
 | A task done | Tick draws 160ms, line strikes 220ms, then the row folds away. Undo for six seconds |
 | The bell | The ring ripples once and the filled row springs down to the next class |
+| A screenshot being read | It comes apart into dots, a lens passes over them while it waits, and then each class's dots become its block in the week, in under a second. Any press skips it |
 
 Only `transform` and `opacity`, apart from folding a row. Interruptible everywhere: a dialog that's leaving doesn't block what's behind it.
 Nearly all of it is CSS. The `motion` library is only for lists whose rows come and go, and only the pages that need it load it

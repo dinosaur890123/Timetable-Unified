@@ -26,15 +26,21 @@ const draft: ImportDraft = {
     { weekday: 2, slotId: "3", field: "room", message: "This was hard to read. Check the room." },
   ],
 };
-const read = fromImport(draft).week;
+const read = fromImport(draft, schedule).week;
 
 describe("starting", () => {
   it("sorts what the reader said into slots, the picture, and the week", () => {
-    const { week, notices, weekNote } = fromImport(draft);
+    const { week, notices, weekNote } = fromImport(draft, schedule);
     expect(countClasses(week)).toBe(30);
     expect(notices).toEqual(["An edge of the picture is cut off.", "Nothing was found for Wednesday."]);
     expect(weekNote).toMatch(/doesn't say/);
     expect(flaggedKeys(week, schedule)).toEqual(["23", "41"]);
+  });
+  it("gives the half of Sport that's in roll call the same teacher and room as the rest of it", () => {
+    const printed = { ...draft, lessons: draft.lessons.map((l) => (l.slotId === "HR" ? { ...l, teacher: null, room: null } : l)) };
+    const { cells } = fromImport(printed, schedule).week;
+    expect(cells["4HR"]).toEqual(cells["45"]);
+    expect(cells["1HR"]).toEqual({ subjectId: "hive", teacher: null, room: null });
   });
   it("brings every subject along to fill in the other week, with who and where", () => {
     const blank = fromTimetable(full, null);

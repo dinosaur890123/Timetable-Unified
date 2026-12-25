@@ -7,7 +7,7 @@ import { store, useBundle, useClock24 } from "@/lib/client/app";
 import { useToday } from "@/lib/client/clock";
 import { curly, plural } from "@/lib/client/format";
 import {
-  addSubject, applyWeek, clear, countClasses, flaggedKeys, move, nextFlag, placeOf, put, subjectOf, type Key,
+  addSubject, applyWeek, clear, countClasses, flaggedKeys, fromTimetable, move, nextFlag, placeOf, put, subjectOf, type Key,
 } from "@/lib/client/import/editor";
 import type { Slot } from "@/lib/client/import/keep";
 import { cycleAt } from "@/lib/client/week";
@@ -246,7 +246,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
       <IconButton label="Redo" disabled={!draft.canRedo} onClick={draft.redo} className="max-md:hidden"><Redo2 size={18} /></IconButton>
     </div>
   );
-  const detail = slot !== "new" ? "Nothing changes until you save" : replaces ? `Takes the place of the week ${letter} you have` : byHand ? `Week ${letter}, ${plural(count, "class", "classes")} so far` : `${plural(count, "class", "classes")} found. Nothing’s saved yet.`;
+  const detail = slot !== "new" ? "Nothing changes until you save" : replaces && !saving ? `Takes the place of the week ${letter} you have` : byHand ? `Week ${letter}, ${plural(count, "class", "classes")} so far` : `${plural(count, "class", "classes")} found. Nothing’s saved yet.`;
 
   // On a phone the picture and the subjects are a press away. Beside the week there's room for them.
   useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, []);
@@ -261,7 +261,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
 
       <div className="edit__body">
         <div className="edit__main">
-          {(problem || letterNote || notices.length > 0 || (restored && slot !== "new")) && (
+          {(problem || letterNote || notices.length > 0 || (restored && slot !== "new" && !draft.canUndo)) && (
             <div className="mb-5 grid max-w-[46rem] gap-3">
               {problem && <div role="alert"><Notice tone="danger" action={<Button size="sm" onClick={() => void save()}>Try again</Button>}>{problem}</Notice></div>}
               {letterNote && (
@@ -274,7 +274,9 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
                   {notices.length === 1 ? curly(notices[0]) : <span className="grid gap-1.5">{notices.map((message) => <span key={message}>{curly(message)}</span>)}</span>}
                 </Notice>
               )}
-              {restored && slot !== "new" && draft.canUndo === false && <Notice>These are changes you made earlier and didn’t save.</Notice>}
+              {restored && slot !== "new" && !draft.canUndo && (
+                <Notice action={<Button size="sm" onClick={() => draft.reset(fromTimetable(saved, letter))}>Go back to what’s saved</Button>}>These are changes you made earlier and didn’t save.</Notice>
+              )}
             </div>
           )}
           {small && letterPicker && !letterNote && <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><span className="font-medium">Which week is this?</span>{letterPicker}</div>}
@@ -288,7 +290,10 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
         </div>
 
         {docked && (
-          <aside className="edit__side" aria-label="Details">
+          <aside
+            className="edit__side" aria-label="Details"
+            onKeyDown={(event) => { if (event.key === "Escape" && !event.defaultPrevented && open) { event.preventDefault(); close(); } }}
+          >
             {opened ? (
               <section>
                 <SideHead title={titleOf(opened.key, schedule)} detail={timeOf(opened.key, schedule, clock24)} onClose={close} />

@@ -11,6 +11,7 @@ import { cx } from "../ui/cx";
 import { Field, Input } from "../ui/Field";
 import { Sheet } from "../ui/Modal";
 import type { Change } from "./ClassPanel";
+import { focusSlot } from "./EditGrid";
 import { SubjectChips } from "./SubjectChips";
 
 type Props = {
@@ -59,7 +60,7 @@ export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOp
     <section aria-labelledby={id}>
       <h2 id={id} className="text-lead font-semibold">Subjects</h2>
       <p className="mt-0.5 mb-3.5 text-small text-pretty text-fg-2">Choose one, then press the periods it’s in. Press again to take it out.</p>
-      <SubjectChips key={week.subjects.length} label="Add a subject" hideLabel placeholder="Add a subject" quiet subjects={[]} hidden={week.subjects} value={null} onChoose={onAdd} />
+      <SubjectChips key={week.subjects.length} label="Add a subject" hideLabel placeholder="Add a subject" quiet focus={!week.subjects.length} subjects={[]} hidden={week.subjects} value={null} onChoose={onAdd} />
       {week.subjects.length > 0 && (
         <ul className="-mx-3 mt-3">
           {inOrder(week).map((s) => {
@@ -69,11 +70,12 @@ export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOp
               <li key={s.id}>
                 <Row week={week} subject={s} on={on} detail={on ? undefined : [teacher, room].filter(Boolean).join(", ")} onChoose={onChoose} />
                 {on && (
-                  <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2.5 px-3 pt-3 pb-4">
+                  <form className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2.5 px-3 pt-3 pb-4" onSubmit={(event) => { event.preventDefault(); focusSlot(null, null); }}>
+                    <button type="submit" hidden />
                     <Field label="Teacher"><Input value={teacher ?? ""} maxLength={MAX.teacher} onChange={(e) => type(s.id, "teacher", e.target.value)} autoComplete="off" autoCapitalize="words" spellCheck={false} autoFocus={fresh} /></Field>
                     <Field label="Room"><Input value={room ?? ""} maxLength={MAX.room} onChange={(e) => type(s.id, "room", e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} /></Field>
                     <Button size="sm" variant="ghost" icon={<Palette size={15} />} className="col-span-2 -ml-2 justify-self-start" onClick={() => onOpen(s.id)}>Name and colour</Button>
-                  </div>
+                  </form>
                 )}
               </li>
             );

@@ -162,7 +162,8 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
           </div>
         )}
         {cell && (
-          <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+          <form className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3" onSubmit={(event) => { event.preventDefault(); if (!doubts.length) return onDone(); if (open) change((w) => settle(w, slotKey)); onNext(); }}>
+            <button type="submit" hidden />
             <Field label="Teacher">
               <Input value={cell.teacher ?? ""} maxLength={MAX.teacher} onChange={(e) => type("teacher", e.target.value)} list={`${id}-teachers`} autoComplete="off" autoCapitalize="words" spellCheck={false} />
             </Field>
@@ -180,7 +181,7 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
                 </Button>
               );
             })}
-          </div>
+          </form>
         )}
       </div>
       {cell && (

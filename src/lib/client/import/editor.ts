@@ -43,10 +43,19 @@ const without = <T>(record: Record<string, T>, key: string): Record<string, T> =
 // ---- Starting points ------------------------------------------------------------------------------------------------------
 
 /** What the reader found. Issues about one slot become flags, and the rest are about the picture as a whole. */
-export const fromImport = (draft: ImportDraft): { week: WeekDraft; notices: string[]; weekNote: string | null } => {
-  const cells = Object.fromEntries(
+export const fromImport = (draft: ImportDraft, schedule: BellSchedule): { week: WeekDraft; notices: string[]; weekNote: string | null } => {
+  const cells: Record<Key, Cell> = Object.fromEntries(
     draft.lessons.map((l): [Key, Cell] => [keyOf(l.weekday, l.slotId), { subjectId: l.subjectId, teacher: l.teacher ?? null, room: l.room ?? null }]),
   );
+  // Sport that starts in roll call is one class with the period after it, but a portal only prints who and where on the bigger half.
+  schedule.slots.forEach((slot, i) => {
+    const after = schedule.slots[i + 1];
+    if (slot.kind !== "home" || !after) return;
+    for (const weekday of [1, 2, 3, 4, 5]) {
+      const [cell, next] = [cells[keyOf(weekday, slot.id)], cells[keyOf(weekday, after.id)]];
+      if (cell && !cell.teacher && !cell.room && next?.subjectId === cell.subjectId) cells[keyOf(weekday, slot.id)] = { ...next };
+    }
+  });
   const flags = draft.issues.flatMap((i): Flag[] => (i.weekday !== null && i.slotId !== null ? [{ key: keyOf(i.weekday, i.slotId), field: i.field, message: i.message }] : []));
   return {
     week: { ...EMPTY, subjects: draft.subjects, cells, flags },

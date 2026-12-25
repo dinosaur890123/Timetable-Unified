@@ -6,7 +6,7 @@ import type { Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
 import { Loader } from "../ui/Loader";
-import { Bar } from "./Bar";
+import { Bar, useArrive } from "./Bar";
 import type { Shown } from "./PictureView";
 import { PortalDrawing } from "./PortalDrawing";
 
@@ -55,6 +55,7 @@ type Props = {
 /** The picture while it's being read, and if that doesn't work, why. The picture stays where it is, so trying again is one press. */
 export const ReadingScreen = ({ picture, stage, letter, trouble, queued, covered, still, onCancel, onAgain, onAnother, onByHand, onSignIn }: Props) => {
   const seconds = useSeconds(!trouble);
+  const heading = useArrive();
   const said = trouble && split(curly(trouble.message));
   const pace = queued ? "Your last one is still finishing, so this one’s next." : seconds < 16 ? "It takes about ten seconds." : seconds < 35 ? "This one’s taking a little longer than usual." : "Still going. You can wait, or cancel and try again.";
   const kind = trouble?.kind;
@@ -63,7 +64,7 @@ export const ReadingScreen = ({ picture, stage, letter, trouble, queued, covered
       <Bar onClose={onCancel} closeLabel={trouble ? "Back" : "Cancel"} />
       <div className={cx("reading__words", !trouble && "reading__words--busy")}>
         <div>
-        <h1 className="text-title font-semibold text-balance max-md:text-[1.875rem] max-md:leading-9">{said ? said.title : letter ? `Reading week ${letter}` : "Reading your week"}</h1>
+        <h1 ref={heading} tabIndex={-1} className="text-title font-semibold text-balance outline-none max-md:text-[1.875rem] max-md:leading-9">{said ? said.title : letter ? `Reading week ${letter}` : "Reading your week"}</h1>
         <p role="status" className="mt-2 max-w-[34rem] text-pretty text-fg-2">{said ? said.rest : pace}</p>
         </div>
         {trouble ? (

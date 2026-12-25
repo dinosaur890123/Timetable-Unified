@@ -1,17 +1,17 @@
 "use client";
 
 import { CalendarDays, Copy, ImageUp } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useBundle, useClock24, useDayContext } from "@/lib/client/app";
 import { useMinute, useToday } from "@/lib/client/clock";
-import { relativeDay, sayRoom, sayTime } from "@/lib/client/format";
+import { longDate, relativeDay, sayRoom, sayTime } from "@/lib/client/format";
 import { fromTimetable } from "@/lib/client/import/editor";
 import { nextSchoolDay, scheduleFor, type DaySlot } from "@/lib/timetable/engine";
-import { addDays } from "@/lib/timetable/time";
+import { addDays, daysBetween } from "@/lib/timetable/time";
 import type { Timetable, Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { cx } from "../ui/cx";
-import { Bar } from "./Bar";
+import { Bar, useArrive } from "./Bar";
 import { slotsFor } from "./grid";
 import { MiniWeek } from "./MiniWeek";
 
@@ -24,8 +24,7 @@ export const DoneScreen = ({ letter, timetable, onAdd, onCopy, onClose }: Props)
   const today = useToday();
   const minute = useMinute();
   const clock24 = useClock24();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  const heading = useArrive();
 
   const schedule = scheduleFor(school, user.yearGroup ?? 0);
   const weeks = useMemo(() => (["A", "B"] as const).map((w) => ({ w, week: fromTimetable(timetable, w) })), [timetable]);
@@ -41,7 +40,8 @@ export const DoneScreen = ({ letter, timetable, onAdd, onCopy, onClose }: Props)
     // Today's classes are over or under way, so it's the next day that matters.
     const after = day?.date === today ? nextSchoolDay(context, addDays(today, 1)) : day;
     const first = after?.slots.find(isClass);
-    return after && first ? `${relativeDay(after.date, today)} starts with ${said(first)}` : null;
+    if (!after || !first) return null;
+    return daysBetween(today, after.date) > 6 ? `School’s back on ${longDate(after.date)}, starting with ${said(first)}` : `${relativeDay(after.date, today)} starts with ${said(first)}`;
   }, [context, today, minute, clock24]);
 
   if (!schedule) return null;

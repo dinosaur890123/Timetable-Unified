@@ -162,9 +162,9 @@ const useGridInput = ({ week, slots, brush, moving, onPick, onPaint, onMove, onC
   return { root, ghost, dragging, handlers: { onPointerDown, onClick, onKeyDown } };
 };
 
-/** Moves the keyboard to a slot, on whichever grid is showing. */
-export const focusSlot = (root: ParentNode | null | undefined, key: Key) =>
-  (root ?? document).querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: false });
+/** Moves the keyboard to a slot, on whichever grid is showing. With no slot in mind, the one it was last on. */
+export const focusSlot = (root: ParentNode | null | undefined, key: Key | null) =>
+  (root ?? document).querySelector<HTMLElement>(key ? `[data-key="${CSS.escape(key)}"]` : '[data-key][tabindex="0"]')?.focus();
 
 const Ghost = ({ week, drag, at }: { week: WeekDraft; drag: { from: Key; x: number; y: number; width: number }; at: React.Ref<HTMLDivElement> }) => {
   const cell = week.cells[drag.from];
