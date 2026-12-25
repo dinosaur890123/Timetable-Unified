@@ -159,7 +159,8 @@ export const TodayScreen = () => {
       </div>
 
       <div className="today__day" key={shown.date}>
-        {shown.date === today && !away && <Announcements items={announcements} className="mb-5" />}
+        {/* After school and over a weekend Today is already on the next day, and that's when news about it matters. */}
+        {!away && <Announcements items={announcements} className="mb-5" />}
         {view.heading && (
           <div className="mb-3">
             <h2 className="text-heading font-semibold">{view.heading.title}</h2>

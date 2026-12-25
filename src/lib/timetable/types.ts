@@ -63,6 +63,8 @@ export const termSchema = z
     weekOne: dateKeySchema,
     /** Whether week 1 is an A or a B week. Weeks alternate from there until the term ends. */
     weekOneLetter: weekSchema,
+    /** Someone has checked that letter against the school's own calendar. Until then it's our best guess. */
+    letterChecked: z.boolean().optional(),
   })
   .refine((t) => t.end >= t.start, { message: "A term has to end after it starts", path: ["end"] });
 export type Term = z.infer<typeof termSchema>;

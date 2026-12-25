@@ -1,5 +1,5 @@
 import type {
-  AdminFeedback, AdminImport, AdminOverview, AdminSettings, AdminUser, Announcement, ApiErrorBody, AuditEntry, Bundle, ErrorCode, ImportResponse, ProfilePatch, Task, User,
+  AdminFeedback, AdminImport, AdminOverview, AdminSchool, AdminSettings, AdminUser, AdminUserFilter, Announcement, ApiErrorBody, AuditEntry, Bundle, ErrorCode, ImportResponse, ProfilePatch, Task, User,
 } from "@/lib/api/contract";
 import type { SchoolData, Timetable, Week } from "@/lib/timetable/types";
 import { leaveFor } from "./navigate";
@@ -94,11 +94,11 @@ export const api = {
   deleteAccount: () => request<void>("DELETE", "/api/account", { body: { confirm: "DELETE" } }),
   admin: {
     overview: () => request<AdminOverview>("GET", "/api/admin/overview"),
-    users: (q?: string, cursor?: string) => request<{ users: AdminUser[]; nextCursor: string | null; total: number }>("GET", `/api/admin/users${query({ q, cursor })}`),
+    users: ({ q, show, cursor }: { q?: string; show?: AdminUserFilter; cursor?: string }) => request<{ users: AdminUser[]; nextCursor: string | null; total: number }>("GET", `/api/admin/users${query({ q, show, cursor })}`),
     patchUser: (id: string, patch: { role?: "student" | "admin"; disabled?: boolean }) => request<{ user: AdminUser }>("PATCH", `/api/admin/users/${id}`, { body: patch }),
     deleteUser: (id: string) => request<void>("DELETE", `/api/admin/users/${id}`),
-    school: () => request<{ school: SchoolData }>("GET", "/api/admin/school"),
-    putSchool: (school: SchoolData) => request<{ school: SchoolData }>("PUT", "/api/admin/school", { body: { school } }),
+    school: () => request<AdminSchool>("GET", "/api/admin/school"),
+    putSchool: (school: SchoolData, version: string) => request<Pick<AdminSchool, "school" | "version">>("PUT", "/api/admin/school", { body: { school, version } }),
     settings: () => request<{ settings: AdminSettings }>("GET", "/api/admin/settings"),
     putSettings: (settings: AdminSettings) => request<{ settings: AdminSettings }>("PUT", "/api/admin/settings", { body: { settings } }),
     imports: () => request<{ imports: AdminImport[] }>("GET", "/api/admin/imports"),

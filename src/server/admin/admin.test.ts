@@ -13,7 +13,7 @@ import { DELETE as deleteUser, PATCH as patchUser } from "@/app/api/admin/users/
 import { GET as listUsers } from "@/app/api/admin/users/route";
 import { GET as authOptions } from "@/app/api/auth-options/route";
 import { GET as bundle } from "@/app/api/bundle/route";
-import { adminFeedbackSchema, adminImportSchema, adminOverviewSchema, adminUsersSchema, announcementSchema, auditEntrySchema, type AdminUser, type AuditEntry } from "@/lib/api/contract";
+import { adminFeedbackSchema, adminImportSchema, adminOverviewSchema, adminSchoolSchema, adminUsersSchema, announcementSchema, auditEntrySchema, type AdminUser, type AuditEntry } from "@/lib/api/contract";
 import { sghs } from "@/lib/schools/sghs";
 import { addDays, sydneyTime } from "@/lib/timetable/time";
 import { getDb } from "@/server/db";
@@ -107,6 +107,25 @@ describe("people", () => {
     expect(users.find(({ id }) => id === student.id)).toMatchObject({ hasTimetable: true, importsThisMonth: 1, disabled: false, role: "student" });
   });
 
+  it("can be narrowed down to admins, accounts that are off, and ones never confirmed", async () => {
+    process.env.ADMIN_EMAILS = "Owner@example.com, unproved@example.com";
+    try {
+      await person({ email: "owner@example.com" });
+      await person({ email: "unproved@example.com", emailVerified: false });
+      await person({ email: "off@example.com", disabled: true });
+      await person({ email: "plain@example.com" });
+      const shown = async (query: string) => (await list(query)).users.map(({ email }) => email).sort();
+      expect(await shown("show=admins")).toEqual(["boss@example.com", "owner@example.com"]);
+      expect(await shown("show=off")).toEqual(["off@example.com"]);
+      expect(await shown("show=unconfirmed")).toEqual(["unproved@example.com"]);
+      expect(await shown("show=admins&q=owner")).toEqual(["owner@example.com"]);
+      expect(await shown("show=nonsense")).toHaveLength(5);
+      expect((await list("show=admins")).total).toBe(2);
+    } finally {
+      delete process.env.ADMIN_EMAILS;
+    }
+  });
+
   it("can be switched off, which signs them out", async () => {
     const student = await person();
     expect((await patch(student.id, { disabled: true })).json.user).toMatchObject({ disabled: true });
@@ -140,7 +159,8 @@ describe("people", () => {
         expect((await call(deleteUser, { method: "DELETE", params: { id }, cookie })).status).toBe(status);
       }
       expect(await entries()).toEqual([]);
-      expect((await list("q=owner")).users[0].role).toBe("admin");
+      expect((await list("q=owner")).users[0]).toMatchObject({ role: "admin", owner: true });
+      expect((await list("q=boss")).users[0]).toMatchObject({ role: "admin", owner: false });
     } finally {
       delete process.env.ADMIN_EMAILS;
     }
@@ -160,7 +180,8 @@ describe("people", () => {
 });
 
 describe("the school", () => {
-  const put = (school: unknown) => call(putSchool, { method: "PUT", body: { school }, cookie });
+  const put = (school: unknown, version?: string) => call(putSchool, { method: "PUT", body: { school, version }, cookie });
+  const get = async () => adminSchoolSchema.parse((await call(getSchool, { cookie })).json);
 
   it("starts from the defaults, and what's saved reaches students", async () => {
     expect((await call(getSchool, { cookie })).json.school).toEqual(sghs.defaults);
@@ -169,7 +190,51 @@ describe("the school", () => {
     expect((await put(school)).json.school).toEqual(school);
     const student = await person();
     expect((await call(bundle, { cookie: student.cookie })).json.school.days.at(-1).label).toBe("Photo day");
-    expect(await entries()).toMatchObject([{ action: "school.update", detail: "Changed calendar days" }]);
+    expect(await entries()).toMatchObject([{ action: "school.update", detail: "Wednesday 5 May: Note: Photo day" }]);
+  });
+
+  it("doesn't let one admin undo another's change without knowing", async () => {
+    const opened = await get();
+    const withDay = (label: string) => ({ ...opened.school, days: [...opened.school.days, { date: "2027-05-05", type: "note", label }] });
+    const first = await put(withDay("Photo day"), opened.version);
+    expect(first.status).toBe(200);
+    const second = await put(withDay("Sports day"), opened.version);
+    expect(second.status).toBe(409);
+    expect(second.json.error.code).toBe("conflict");
+    const now = await get();
+    expect(now.school.days.at(-1)?.label).toBe("Photo day");
+    // The version a save gives back is the one the next save needs, and saving settings doesn't get in the way.
+    expect(now.version).toBe(first.json.version);
+    await call(putSettings, { method: "PUT", body: { settings: DEFAULT_SETTINGS }, cookie });
+    expect((await put(withDay("Sports day"), now.version)).status).toBe(200);
+    expect((await entries()).filter(({ action }) => action === "school.update")).toHaveLength(2);
+  });
+
+  it("lets only one of two saves at the same moment through", async () => {
+    const { school, version } = await get();
+    const saves = await Promise.all(["One", "Two", "Three"].map((label) => put({ ...school, days: [{ date: "2027-05-05", type: "note", label }] }, version)));
+    expect(saves.map(({ status }) => status).sort()).toEqual([200, 409, 409]);
+  });
+
+  it("says who a change would affect", async () => {
+    expect((await get()).usage).toEqual({ years: [{ yearGroup: 9, students: 1, timetables: 0, swapped: 0 }], slots: [] });
+    const year = Number(sydneyTime().date.slice(0, 4));
+    const add = async (data: unknown, values: Partial<typeof user.$inferInsert> = {}) => {
+      const { id } = await person(values);
+      await (await getDb()).insert(timetable).values({ userId: id, data });
+    };
+    const sample = sampleTimetable(year);
+    await add(sample, { prefs: { flipWeeks: true } });
+    await add({ ...sample, lessons: sample.lessons.filter(({ slotId }) => slotId !== "5") });
+    await add(sampleTimetable(year - 1)); // last year's, which nobody sees
+    await add({ yearGroup: 9, schoolYear: year, lessons: "broken" });
+    await add(sample, { schoolId: "elsewhere" });
+    await add({ ...sample, yearGroup: 10 }, { yearGroup: 10 });
+    const { usage } = await get();
+    expect(usage.years).toEqual([{ yearGroup: 9, students: 5, timetables: 4, swapped: 1 }, { yearGroup: 10, students: 1, timetables: 1, swapped: 0 }]);
+    expect(usage.slots.find(({ yearGroup, slotId }) => yearGroup === 9 && slotId === "5")?.students).toBe(1);
+    expect(usage.slots.find(({ yearGroup, slotId }) => yearGroup === 9 && slotId === "1")?.students).toBe(2);
+    expect(usage.slots.find(({ yearGroup, slotId }) => yearGroup === 10 && slotId === "1")?.students).toBe(1);
   });
 
   it("has to add up", async () => {
@@ -250,7 +315,10 @@ it("adds up the numbers", async () => {
   ]);
   await db.insert(importMonth).values({ schoolId: "sghs", month: monthOf(), spentMicros: 3_700 });
   const numbers = adminOverviewSchema.parse((await call(overview, { cookie })).json);
-  expect(numbers.users).toMatchObject({ total: 2, newThisWeek: 1, withTimetable: 1 });
+  expect(numbers.users).toMatchObject({ total: 2, newThisWeek: 1, withTimetable: 1, unconfirmedThisWeek: 0 });
+  expect(numbers.working).toEqual({ email: true, importing: true });
+  await person({ emailVerified: false });
+  expect((await call(overview, { cookie })).json.users).toMatchObject({ total: 3, newThisWeek: 2, unconfirmedThisWeek: 1 });
   expect(numbers.users.activeToday).toBeGreaterThanOrEqual(1);
   expect(numbers.imports).toEqual({ today: 3, thisMonth: 3, failedThisMonth: 1, spendCents: 0.37, capCents: DEFAULT_SETTINGS.monthlyCapCents, enabled: true });
   expect(numbers.daily).toHaveLength(14);

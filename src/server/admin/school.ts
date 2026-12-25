@@ -1,11 +1,15 @@
 import "server-only";
-import type { AdminSettings } from "@/lib/api/contract";
+import { createHash } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import type { AdminSchool, AdminSettings, SchoolUsage } from "@/lib/api/contract";
+import { changesAsText, describeChanges } from "@/lib/timetable/changes";
+import { sydneyTime } from "@/lib/timetable/time";
 import type { SchoolData } from "@/lib/timetable/types";
 import type { CurrentUser } from "../auth/session";
 import type { Db } from "../db";
-import { schoolConfig } from "../db/schema";
+import { schoolConfig, timetable, user } from "../db/schema";
 import { ApiError } from "../http/errors";
-import { getSettings, rememberSettings } from "../school";
+import { getSettings, rememberSettings, schoolDataFrom } from "../school";
 import { getSchoolData } from "../timetables";
 import { record } from "./audit";
 
@@ -40,21 +44,56 @@ const isRealDate = (date: string) => {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
 };
 
-const summary = (before: SchoolData, after: SchoolData) => {
-  const parts = (["schedules", "terms", "days"] as const).filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
-  const names = { schedules: "bells", terms: "terms", days: "calendar days" };
-  return parts.length ? `Changed ${parts.map((key) => names[key]).join(", ")}` : "Saved with no changes";
+/** The same copy always gets the same version, however its keys happen to be ordered. */
+const versionOf = (school: SchoolData) => {
+  const ordered = JSON.stringify(school, (_key, value: unknown) =>
+    value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1))) : value,
+  );
+  return createHash("sha256").update(ordered).digest("hex").slice(0, 24);
 };
 
-export const saveSchool = async (db: Db, actor: CurrentUser, school: SchoolData): Promise<SchoolData> => {
+/** How many students each year has, and which slots they have classes in, so an admin can be told who a change touches. */
+const getUsage = async (db: Db, schoolId: string, now = new Date()): Promise<SchoolUsage> => {
+  const thisYear = Number(sydneyTime(now).date.slice(0, 4));
+  const mine = eq(user.schoolId, schoolId);
+  const [years, slots] = await Promise.all([
+    db.execute<{ year: number; students: number; timetables: number; swapped: number }>(sql`
+      select ${user.yearGroup} as year, count(*)::int as students, count(${timetable.userId})::int as timetables,
+        (count(*) filter (where ${timetable.userId} is not null and ${user.prefs} ->> 'flipWeeks' = 'true'))::int as swapped
+      from ${user} left join ${timetable} on ${timetable.userId} = ${user.id}
+      where ${mine} and ${user.yearGroup} is not null group by 1 order by 1`),
+    db.execute<{ year: number; slot: string; students: number }>(sql`
+      select ${user.yearGroup} as year, lesson ->> 'slotId' as slot, count(distinct ${user.id})::int as students
+      from ${timetable} join ${user} on ${user.id} = ${timetable.userId}
+        cross join lateral jsonb_array_elements(case when jsonb_typeof(${timetable.data} -> 'lessons') = 'array' then ${timetable.data} -> 'lessons' else '[]'::jsonb end) as lesson
+      where ${mine} and ${user.yearGroup} is not null and lesson ->> 'slotId' is not null
+        and ${timetable.data} ->> 'yearGroup' = ${user.yearGroup}::text and ${timetable.data} ->> 'schoolYear' >= ${String(thisYear)}
+      group by 1, 2 order by 1, 2`),
+  ]);
+  return {
+    years: years.rows.map(({ year, students, timetables, swapped }) => ({ yearGroup: year, students, timetables, swapped })),
+    slots: slots.rows.map(({ year, slot, students }) => ({ yearGroup: year, slotId: slot, students })),
+  };
+};
+
+export const getSchoolForAdmin = async (db: Db, schoolId: string): Promise<AdminSchool> => {
+  const [school, usage] = await Promise.all([getSchoolData(db, schoolId), getUsage(db, schoolId)]);
+  return { school, version: versionOf(school), usage };
+};
+
+/** `version` is the copy the admin started from. If somebody has saved another since, nothing is written and they're told. */
+export const saveSchool = async (db: Db, actor: CurrentUser, school: SchoolData, version?: string): Promise<Pick<AdminSchool, "school" | "version">> => {
   checkSchool(school);
-  const before = await getSchoolData(db, actor.schoolId);
-  const updatedAt = new Date();
+  const { schoolId } = actor;
   await db.transaction(async (tx) => {
-    await tx.insert(schoolConfig).values({ schoolId: actor.schoolId, data: school, updatedAt }).onConflictDoUpdate({ target: schoolConfig.schoolId, set: { data: school, updatedAt } });
-    await record(tx, actor, { action: "school.update", detail: summary(before, school) });
+    await tx.insert(schoolConfig).values({ schoolId }).onConflictDoNothing(); // so there's always a row to hold
+    const [row] = await tx.select({ data: schoolConfig.data }).from(schoolConfig).where(eq(schoolConfig.schoolId, schoolId)).for("update");
+    const before = schoolDataFrom(schoolId, row.data);
+    if (version !== undefined && version !== versionOf(before)) throw new ApiError("conflict", "Someone else has changed the bells and dates since you opened them.");
+    await tx.update(schoolConfig).set({ data: school, updatedAt: new Date() }).where(eq(schoolConfig.schoolId, schoolId));
+    await record(tx, actor, { action: "school.update", detail: changesAsText(describeChanges(before, school)) || "Saved with no changes" });
   });
-  return school;
+  return { school, version: versionOf(school) };
 };
 
 const SETTING_NAMES: Record<keyof AdminSettings, string> = {

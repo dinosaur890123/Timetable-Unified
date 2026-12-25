@@ -186,6 +186,7 @@ const Account = () => {
       <Row label="Name" htmlFor="settings-name"><NameField /></Row>
       <Row label="Email"><span className="text-fg-2 [overflow-wrap:anywhere]">{user.email}</span></Row>
       <Row label="Year"><span className="text-fg-2">{user.yearGroup}</span></Row>
+      {user.role === "admin" && <Row label="You’re an admin" hint="People, bells and dates, announcements and imports."><Button size="sm" href="/admin">Open admin</Button></Row>}
       <Row label="Your data" hint="Everything Synchron has about you, as one file.">
         <Button size="sm" busy={busy} icon={<Download size={15} />} onClick={() => void download()}>Download</Button>
       </Row>

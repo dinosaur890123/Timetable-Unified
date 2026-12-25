@@ -14,6 +14,9 @@ export const isProduction = () => process.env.NODE_ENV === "production";
 
 export const databaseUrl = () => read("DATABASE_URL");
 
+/** Where development keeps its database. Somewhere else for tests in a browser, so they don't touch what you're working with. */
+export const localDataDir = () => read("LOCAL_DATA_DIR") ?? ".data";
+
 export const authSecret = () => {
   const secret = read("BETTER_AUTH_SECRET");
   if (secret && secret.length >= 32) return secret;
