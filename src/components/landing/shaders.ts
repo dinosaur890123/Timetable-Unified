@@ -23,7 +23,7 @@ out float vSoft;
 
 const float PI = 3.14159265;
 const vec3 CREAM = vec3(.957, .922, .855);
-const vec3 BLUE = vec3(.118, .561, .882);
+const vec3 GOLD = vec3(.886, .722, .294);
 
 vec3 drift(vec3 p, float t) {
   return vec3(
@@ -133,8 +133,8 @@ void main() {
   vSoft = glow ? 1. : near;
   float size = (1.05 + 1.35 * b.w * b.w) * mix(1.35, uGrain, in1) * persp;
 
-  vec3 blue = mix(BLUE * .8, vec3(.42, .76, 1.), shade * shade * .75);
-  vCol = mix(CREAM * st.z, blue, lit) + hot * vec3(.25, .27, .3);
+  vec3 gold = mix(GOLD * .8, vec3(1., .84, .45), shade * shade * .75);
+  vCol = mix(CREAM * st.z, gold, lit) + hot * vec3(.25, .27, .3);
 
   float dark = (.2 + 1.05 * shade + .7 * rim) * mix(.72, 1.1, lit) * (1. + hot * .8);
   dark = mix(.7, dark, smoothstep(.4, 1., in1)) * seen * (1. + .75 * land);

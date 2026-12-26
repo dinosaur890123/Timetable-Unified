@@ -79,7 +79,10 @@ export const SiteHeader = () => (
       <Link href="/" className="lp-brand" aria-label="Synchron, back to the start">
         {/* eslint-disable-next-line @next/next/no-img-element -- an SVG: there's nothing to optimise */}
         <img src="/synchron-ring.svg" alt="" width={28} height={28} />
-        <span>Synchron</span>
+        <span className="lp-brand__wordmark">
+          <span>Synchron</span>
+          <span className="lp-brand__school">for SGHS</span>
+        </span>
       </Link>
     </div>
   </header>

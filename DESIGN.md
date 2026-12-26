@@ -40,7 +40,7 @@ Tokens are in `src/app/globals.css` and `src/app/subjects.css`. Components are i
 
 Never blue-black, pure black or pure white. Dark is the brand's ink, light is its cream.
 
-**Accent.** `blue` (`#58b4f5`, `#1e8fe1` on light) is Synchron's. `coral`, `moss`, `plum`, `amber` and `ink` are choices in
+**Accent.** `blue` (`#e2b84b`, `#946300` on light) is SGHS's gold. `coral`, `moss`, `plum`, `amber` and `ink` are choices in
 Settings, set with `data-accent` on `<html>`. The accent means *live* or *chosen* and nothing else. The primary button is `fg`
 on `ground`, so the accent never has to shout. Every `accent` is at least 3:1 on the ground and every `accent-ink` at least 4.5:1.
 

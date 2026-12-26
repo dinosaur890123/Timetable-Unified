@@ -127,7 +127,10 @@ const Sidebar = () => {
     <aside className="side">
       <Link href="/today" onClick={backToNow} {...wind} aria-label="Synchron, today" className="wind-up mx-3 mt-5 mb-5 flex h-11 items-center gap-3 rounded-control px-3 max-lg:justify-center max-lg:px-0">
         <DayMark lit={lit} size={26} />
-        <span className="text-lead font-semibold tracking-[-0.03em] max-lg:hidden">Synchron</span>
+        <span className="flex flex-col leading-none max-lg:hidden">
+          <span className="text-lead font-semibold tracking-[-0.03em]">Synchron</span>
+          <span className="mt-1 text-micro text-fg-2">for SGHS</span>
+        </span>
       </Link>
       <nav aria-label="Main" className="px-3 max-lg:px-2">
         <ul className="side__list">

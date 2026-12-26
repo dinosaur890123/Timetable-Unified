@@ -28,7 +28,7 @@ import { leave } from "./Shell";
 import { setUi } from "./ui-state";
 
 const ACCENTS: { id: Prefs["accent"]; name: string }[] = [
-  { id: "blue", name: "Blue" }, { id: "coral", name: "Coral" }, { id: "moss", name: "Moss" }, { id: "plum", name: "Plum" }, { id: "amber", name: "Amber" }, { id: "ink", name: "Ink" },
+  { id: "blue", name: "Gold" }, { id: "coral", name: "Coral" }, { id: "moss", name: "Moss" }, { id: "plum", name: "Plum" }, { id: "amber", name: "Amber" }, { id: "ink", name: "Ink" },
 ];
 
 const AccentPicker = ({ value }: { value: Prefs["accent"] }) => {

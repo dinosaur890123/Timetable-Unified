@@ -52,7 +52,7 @@
 }
 
 /* The accents. Each line picks its half by theme: see subjects.css. */
-[data-accent="blue"] { --accent: var(--if-light, #1e8fe1) var(--if-dark, #58b4f5); --accent-ink: var(--if-light, #0f66a8) var(--if-dark, #7cc4f8); }
+[data-accent="blue"] { --accent: var(--if-light, #946300) var(--if-dark, #e2b84b); --accent-ink: var(--if-light, #684500) var(--if-dark, #f1cf75); }
 [data-accent="coral"] { --accent: var(--if-light, #d35235) var(--if-dark, #f98b71); --accent-ink: var(--if-light, #9d341c) var(--if-dark, #fda38e); }
 [data-accent="moss"] { --accent: var(--if-light, #669040) var(--if-dark, #91be6c); --accent-ink: var(--if-light, #466826) var(--if-dark, #a7cb8a); }
 [data-accent="plum"] { --accent: var(--if-light, #b25cac) var(--if-dark, #da90d4); --accent-ink: var(--if-light, #833d7e) var(--if-dark, #e3a6dd); }
