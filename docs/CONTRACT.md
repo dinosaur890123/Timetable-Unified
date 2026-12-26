@@ -9,7 +9,7 @@ Mutating routes check the `Origin` header.
 | `ALL /api/auth/*` | Better Auth: email and password, verification, reset, Google when configured | | |
 | `GET /api/auth-options` | What the sign-in pages should offer (no session needed) | | `{ google: boolean, signups: boolean }` |
 | `GET /api/bundle` | Everything the app needs | | `Bundle` |
-| `PATCH /api/profile` | Name, year group, preferences. Only supported year groups are accepted | `ProfilePatch` | `{ user }` |
+| `PATCH /api/profile` | Name, year group, preferences. Only supported year groups are accepted. A new year group takes this school year's timetable with it | `ProfilePatch` | `{ user }` |
 | `PUT /api/timetable` | Saves the whole timetable. Every `slotId` must exist in the year's bells | `{ timetable }` | `{ timetable }` |
 | `DELETE /api/timetable` | Removes it | | `204` |
 | `POST /api/import` | Reads a screenshot. Saves nothing. Multipart field `image`, and optionally `week` (`A`/`B`) | multipart | `ImportResponse` |

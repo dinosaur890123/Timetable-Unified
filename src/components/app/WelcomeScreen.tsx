@@ -50,9 +50,9 @@ export const WelcomeScreen = () => {
     await Promise.race([store.settled(), new Promise((resolve) => setTimeout(resolve, 5000))]);
     router.push("/import");
   };
-  // Over summer "what year are you in" has two answers.
+  // Over summer "what year are you in" has two answers, which matters once there's more than one to choose.
   const schoolYear = schoolYearFor(bundle.school, today);
-  const ahead = schoolYear > Number(today.slice(0, 4));
+  const ahead = supported.length > 1 && schoolYear > Number(today.slice(0, 4));
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-[29rem] content-center px-5 py-12">
       <DayMark size={40} />
@@ -63,7 +63,7 @@ export const WelcomeScreen = () => {
           <Input value={name} onChange={(e) => setTyped(e.target.value)} maxLength={40} autoComplete="given-name" enterKeyHint="next" />
         </Field>
         <fieldset className="grid gap-1.5">
-          <legend className="mb-1.5 text-small font-medium">{ahead ? `What year will you be in, in ${schoolYear}?` : "What year are you in?"}</legend>
+          <legend className="mb-1.5 text-small font-medium">{ahead ? `What year are you in for ${schoolYear}?` : "What year are you in?"}</legend>
           <Choice
             label="Year" value={chosen} onChange={setYear} className="grid-cols-3 max-[29rem]:grid-cols-2"
             options={YEARS.map((y) => ({ value: String(y), label: `Year ${y}`, disabled: !supported.includes(y) }))}

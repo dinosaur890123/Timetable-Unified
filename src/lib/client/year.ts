@@ -1,4 +1,4 @@
-import type { Bundle } from "@/lib/api/contract";
+import type { Bundle, ProfilePatch } from "@/lib/api/contract";
 import { scheduleFor, schoolYearFor, supportedYears } from "@/lib/timetable/engine";
 
 /** Moving up a year. The app never does it by itself, because some students repeat one or change school. */
@@ -16,8 +16,14 @@ export const yearToAsk = ({ user, school }: Known, today: string): { next: numbe
   return supportedYears(school).includes(next) ? { next, schoolYear } : null;
 };
 
-/** What to save when someone says which year they're in. Remembering the school year means they aren't asked again. */
-export const yearPatch = (school: Known["school"], yearGroup: number, today: string) => ({ yearGroup, prefs: { yearCheckedFor: schoolYearFor(school, today) } });
+/**
+ * What to save when someone says which year they're in. Remembering the school year means they aren't asked again, but it's only an answer
+ * if there was a choice: with one year open, somebody who's really in the next one has to be asked when that opens.
+ */
+export const yearPatch = (school: Known["school"], yearGroup: number, today: string): ProfilePatch => ({
+  yearGroup,
+  ...(supportedYears(school).length > 1 && { prefs: { yearCheckedFor: schoolYearFor(school, today) } }),
+});
 
 /** Classes in periods another year's day doesn't have. They'd be kept, but there'd be nowhere to show them. */
 export const classesWithoutPeriod = ({ school, timetable }: Known, yearGroup: number, today: string): number => {
