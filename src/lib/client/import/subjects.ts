@@ -22,7 +22,7 @@ const USUAL = ["English", "Mathematics", "Science", "PDHPE", "Geography", "Histo
 /** Offered once someone starts typing, after the school's own. */
 const OTHERS = [
   "Ancient History", "Chinese", "Commerce", "Computing Technology", "Dance", "Design & Technology", "Drama", "Food Technology", "French", "German", "Graphics Technology", "Industrial Technology",
-  "Italian", "iSTEM", "Japanese", "Korean", "Latin", "Library", "Modern History", "Music", "PASS", "Philosophy", "Photography & Digital Media", "Spanish", "Study", "Textiles Technology", "Visual Arts", "Visual Design",
+  "Italian", "iSTEM", "Japanese", "Korean", "Latin", "Library", "Modern History", "Music", "PASS", "Philosophy", "Photography & Digital Media", "Spanish", "SRE", "Study", "Textiles Technology", "Visual Arts", "Visual Design",
 ];
 const SHORT: Record<string, string> = { pe: "PDHPE", geo: "Geography", hist: "History", photo: "Photography & Digital Media", tech: "Design & Technology" };
 
@@ -33,13 +33,13 @@ export const offersFor = (yearGroup: number, subjects = schoolSubjects()): { eve
 };
 
 /** How many electives most people have. Once they're all in, there's no need to keep offering more. */
-export const ELECTIVES_EACH = 3;
+export const electivesEach = (yearGroup: number) => (yearGroup <= 8 ? 2 : yearGroup <= 10 ? 3 : 7);
 
 /** The order a report would have them in: what everyone takes, then electives, then anything else. */
 export const inSchoolOrder = <T extends { name: string }>(items: readonly T[], yearGroup: number, subjects = schoolSubjects()): T[] => {
   const { everyone, electives } = offersFor(yearGroup, subjects);
   // Sport, assembly and roll call aren't really subjects, so they go last.
-  const late = new Set(["Sport", "Assembly", "Hive"]);
+  const late = new Set(["Sport", "Assembly", "SRE", "Hive"]);
   const rank = ({ name }: T) => {
     if (late.has(name)) return 1000;
     const at = everyone.indexOf(name);

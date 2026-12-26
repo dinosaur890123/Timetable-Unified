@@ -29,6 +29,17 @@ describe("neat names", () => {
     expect(recognise("and the", sghsSubjects, 9)).toBeNull();
   });
 
+  it("tells the HSC courses apart", () => {
+    expect(neat("Maths Ext 1 Yr11", 11)).toBe("Mathematics Extension 1");
+    expect(neat("Mathematics Extension 2 Yr12", 12)).toBe("Mathematics Extension 2");
+    expect(neat("English (Advanced) Yr11", 11)).toBe("English Advanced");
+    expect(neat("Textiles and Design Yr12", 12)).toBe("Textiles & Design");
+    expect(neat("Textiles and Design (200h) Yr9", 9)).toBe("Textiles Technology");
+    expect(neat("Latin Continuers Yr11", 11)).toBe("Latin");
+    expect(neat("Music 2 Yr11", 11)).toBe("Music 2");
+    expect(neat("Scripture Yr9")).toBe("SRE");
+  });
+
   it("knows which subject HSIE is in each year", () => {
     expect(neat("HSIE Yr9", 9)).toBe("Geography");
     expect(neat("HSIE Yr10", 10)).toBe("History");
@@ -49,6 +60,8 @@ describe("neat names", () => {
     const ids = sghsSubjects.map(({ name }) => subjectId(name));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toEqual(expect.arrayContaining(["english", "mathematics", "design-technology", "textiles-technology", "pdhpe", "visual-arts"]));
-    for (const { name, also = [] } of sghsSubjects) for (const other of [name, ...also]) expect(recognise(other, sghsSubjects, 11)?.name).toBe(name);
+    for (const { name, also = [], everyone = [], chosen = [] } of sghsSubjects) {
+      for (const year of [...everyone, ...chosen]) for (const other of [name, ...also]) expect(recognise(other, sghsSubjects, year)?.name, `${other}, Year ${year}`).toBe(name);
+    }
   });
 });

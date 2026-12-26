@@ -13,15 +13,13 @@ export type SchoolSubject = {
   everyone?: number[];
   /** What the portal calls a whole faculty, when that means this subject in the years everyone has it. */
   faculty?: string;
-  /** Chosen by some, in years 9 and 10. */
-  elective?: boolean;
-  /** The elective exists but isn't running, so it's recognised and not suggested. */
-  notRunning?: boolean;
+  /** The year groups where some people choose it. With neither this nor `everyone`, it's recognised and never suggested. */
+  chosen?: number[];
   /** The colour (Subject.colour) closest to the portal's. Left out when we haven't seen it. */
   colour?: number;
 };
 
-const WORDS: Record<string, string> = { tech: "technology", technologies: "technology", maths: "mathematics", math: "mathematics", computer: "computing", photographic: "photography", activities: "activity", sport: "sports" };
+const WORDS: Record<string, string> = { tech: "technology", technologies: "technology", maths: "mathematics", math: "mathematics", computer: "computing", adv: "advanced", ext: "extension", photographic: "photography", activities: "activity", sport: "sports" };
 const IGNORED = new Set(["and", "the", "of", "elective"]);
 
 const wordsOf = (name: string) =>
@@ -46,11 +44,13 @@ export const recognise = (name: string, subjects: readonly SchoolSubject[], year
   const words = wordsOf(name);
   if (!words.length) return null;
   const mine = (subject: SchoolSubject) => subject.everyone?.includes(yearGroup) ?? false;
+  const runs = (subject: SchoolSubject) => mine(subject) || (subject.chosen?.includes(yearGroup) ?? false);
   const matching = (same: (a: string, b: string) => boolean) =>
     subjects.filter((subject) => {
       const faculty = subject.faculty?.toLowerCase();
-      // "HSIE" is geography in one year and history in another. "HSIE Geography" is geography in any.
-      if (faculty && words.length === 1 && words[0] === faculty) return mine(subject);
+      // "HSIE" is geography in one year and history in another, and could be either where everyone has both. "HSIE Geography" is
+      // geography in any.
+      if (faculty && words.length === 1 && words[0] === faculty) return mine(subject) && subjects.filter((other) => other.faculty === subject.faculty && mine(other)).length === 1;
       const rest = faculty && words[0] === faculty ? words.slice(1) : words;
       return [subject.name, ...(subject.also ?? [])].some((known) => {
         const wanted = wordsOf(known);
@@ -58,7 +58,7 @@ export const recognise = (name: string, subjects: readonly SchoolSubject[], year
       });
     });
   const exact = matching((a, b) => a === b);
-  if (exact.length) return exact.find(mine) ?? exact[0];
+  if (exact.length) return exact.find(runs) ?? exact[0];
   const near = matching(close);
   return near.length === 1 ? near[0] : null;
 };
@@ -78,7 +78,8 @@ export const neatName = (printed: string, subjects: readonly SchoolSubject[], ye
   const tidy = subjectName(printed);
   const found = recognise(tidy, subjects, yearGroup);
   if (!found) return { name: tidy };
-  if (!found.elective || !found.everyone?.includes(yearGroup)) return { name: found.name };
+  // Geography's elective isn't suggested, but it's still told apart if it turns up.
+  if (!found.faculty || yearGroup < 9 || !found.everyone?.includes(yearGroup)) return { name: found.name };
   const hours = Number(/(\d{2,3})\s*-?\s*(?:h|hr|hrs|hour|hours)\b/i.exec(printed)?.[1] ?? 0);
   if (/\belective\b/i.test(printed) || hours >= 200) return { name: ELECTIVE + found.name };
   return hours ? { name: ELECTIVE + found.name, unsure: true } : { name: found.name };
@@ -92,6 +93,6 @@ export const offered = (subjects: readonly SchoolSubject[], yearGroup: number): 
   const has = (subject: SchoolSubject) => subject.everyone?.includes(yearGroup) ?? false;
   return {
     everyone: subjects.filter(has).map((subject) => subject.name),
-    electives: subjects.filter((subject) => subject.elective && !subject.notRunning).map((subject) => (has(subject) ? ELECTIVE : "") + subject.name).sort((a, b) => a.localeCompare(b)),
+    electives: subjects.filter((subject) => subject.chosen?.includes(yearGroup)).map((subject) => (has(subject) ? ELECTIVE : "") + subject.name).sort((a, b) => a.localeCompare(b)),
   };
 };

@@ -3,7 +3,7 @@
 import { Palette, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { classesOf, detailsFor, editSubjectDetails, MAX, type WeekDraft } from "@/lib/client/import/editor";
-import { ELECTIVES_EACH, inSchoolOrder, offersFor } from "@/lib/client/import/subjects";
+import { electivesEach, inSchoolOrder, offersFor } from "@/lib/client/import/subjects";
 import type { Subject } from "@/lib/timetable/types";
 import { SubjectDot } from "../app/SubjectTile";
 import { Button } from "../ui/Button";
@@ -27,7 +27,7 @@ type Props = {
 const unused = (week: WeekDraft, year: number) => {
   const { everyone, electives } = offersFor(year);
   const has = (name: string) => week.subjects.some((s) => s.name.toLowerCase() === name.toLowerCase());
-  return { everyone: everyone.filter((name) => !has(name)), electives: electives.filter(has).length >= ELECTIVES_EACH ? [] : electives.filter((name) => !has(name)) };
+  return { everyone: everyone.filter((name) => !has(name)), electives: electives.filter(has).length >= electivesEach(year) ? [] : electives.filter((name) => !has(name)) };
 };
 
 const Offers = ({ title, names, onAdd }: { title?: string; names: string[]; onAdd: (name: string) => void }) => {
