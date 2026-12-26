@@ -199,6 +199,28 @@ describe("the timetable", () => {
   });
 });
 
+describe("a timetable saved with class codes", () => {
+  it("is put right the next time the app opens, with its tasks, and only once", async () => {
+    const { cookie, id } = await person();
+    const codes = { ...sampleTimetable(), subjects: sampleTimetable().subjects.map((s) => (s.id === "mathematics" ? { ...s, id: "ma-3", name: "Ma 3", short: "M3" } : s)), lessons: sampleTimetable().lessons.map((l) => (l.subjectId === "mathematics" ? { ...l, subjectId: "ma-3" } : l)) };
+    expect((await call(putTimetable, { method: "PUT", body: { timetable: codes }, cookie })).status).toBe(200);
+    await put(cookie, newTask({ subjectId: "ma-3" }));
+    const other = await person();
+    await put(other.cookie, newTask({ subjectId: "ma-3" }));
+
+    const first = bundleSchema.parse((await call(bundle, { cookie })).json);
+    expect(first.timetable?.subjects.find((s) => s.id === "mathematics")).toMatchObject({ name: "Mathematics", short: "MAT" });
+    expect(first.timetable?.subjects.some((s) => s.name === "Ma 3")).toBe(false);
+    expect(first.tasks).toEqual([newTask({ subjectId: "mathematics" })]);
+
+    const db = await getDb();
+    const [row] = await db.select().from(timetable).where(eq(timetable.userId, id));
+    expect(row.data).toEqual(first.timetable);
+    expect(bundleSchema.parse((await call(bundle, { cookie })).json)).toMatchObject({ timetable: first.timetable, tasks: first.tasks });
+    expect(bundleSchema.parse((await call(bundle, { cookie: other.cookie })).json).tasks[0].subjectId).toBe("ma-3");
+  });
+});
+
 describe("a period that's been removed", () => {
   it("doesn't stop a student who had a class in it from saving anything else", async () => {
     const { cookie } = await person();

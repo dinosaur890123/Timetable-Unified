@@ -1,12 +1,14 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import type { Task } from "@/lib/api/contract";
+import { tidyTimetable } from "@/lib/schools/tidy";
 import { scheduleFor } from "@/lib/timetable/engine";
 import { timetableSchema, type SchoolData, type Timetable } from "@/lib/timetable/types";
 import type { Db } from "./db";
-import { schoolConfig, timetable } from "./db/schema";
+import { schoolConfig, task, timetable } from "./db/schema";
 import { ApiError } from "./http/errors";
 import { log } from "./log";
-import { schoolDataFrom } from "./school";
+import { schoolById, schoolDataFrom } from "./school";
 
 export const getSchoolData = async (db: Db, schoolId: string): Promise<SchoolData> => {
   const [row] = await db.select({ data: schoolConfig.data }).from(schoolConfig).where(eq(schoolConfig.schoolId, schoolId));
@@ -37,4 +39,26 @@ export const timetableFrom = (saved: unknown): Timetable | null => {
   const parsed = timetableSchema.safeParse(saved);
   if (!parsed.success) log.warn("timetable.saved_data_invalid");
   return parsed.data ?? null;
+};
+
+/**
+ * Tidies class codes in a timetable that was saved with them, and the tasks that point at those subjects. It happens once: after that
+ * there's nothing left to tidy, and this costs nothing.
+ */
+export const tidySaved = async (db: Db, userId: string, schoolId: string, saved: Timetable, tasks: Task[]): Promise<{ timetable: Timetable; tasks: Task[] }> => {
+  const tidied = tidyTimetable(saved, schoolById(schoolId).subjects);
+  if (!tidied) return { timetable: saved, tasks };
+  const done = await db.transaction(async (tx) => {
+    // Only if it's still the one we read. If another device has just saved, the next look tidies that instead.
+    const rows = await tx
+      .update(timetable)
+      .set({ data: tidied.timetable })
+      .where(and(eq(timetable.userId, userId), sql`${timetable.data} = ${JSON.stringify(saved)}::jsonb`))
+      .returning({ userId: timetable.userId });
+    if (!rows.length) return false;
+    for (const [from, to] of tidied.moved) await tx.update(task).set({ subjectId: to, updatedAt: sql`${task.updatedAt}` }).where(and(eq(task.userId, userId), eq(task.subjectId, from)));
+    return true;
+  });
+  if (!done) return { timetable: saved, tasks };
+  return { timetable: tidied.timetable, tasks: tasks.map((t) => ({ ...t, subjectId: tidied.moved.get(t.subjectId ?? "") ?? t.subjectId })) };
 };

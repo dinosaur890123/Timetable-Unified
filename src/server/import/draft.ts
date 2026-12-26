@@ -1,6 +1,6 @@
 import { toMinutes } from "@/lib/timetable/time";
 import { importDraftSchema, type BellSchedule, type BellSlot, type ImportDraft, type ImportIssue, type Lesson, type Subject, type Week } from "@/lib/timetable/types";
-import { neatName, recognise, withoutElective, type SchoolSubject } from "@/lib/schools/subjects";
+import { looksLikeCode, neatName, recognise, withoutElective, type SchoolSubject } from "@/lib/schools/subjects";
 import { assignColours } from "./colours";
 import { editDistance, plain, roomName, shortCode, subjectId, teacherName, yearsIn } from "./names";
 import { DAYS, type Cell, type CellColour, type Reading } from "./reading";
@@ -64,6 +64,7 @@ export const buildDraft = (taken: Look[], options: Options): ImportDraft => {
   }
   settleElectives(lessons, options.known ?? []);
   settleNames(lessons, issues);
+  askAboutCodes(lessons, options, issues);
   checkTeachers(lessons, issues);
   checkRooms(lessons, issues);
   reportUnclear(sheets, lessons, issues);
@@ -222,6 +223,17 @@ const settleElectives = (lessons: Placed[], known: Subject[]) => {
     const plainName = withoutElective(lesson.name);
     if (!lesson.unsure || names.has(plainName) || known.some(({ id }) => id === subjectId(lesson.name))) continue;
     lesson.name = plainName;
+  }
+};
+
+/** A class code we can't place, or that could be two subjects. Asked about once, because naming it names every class of it. */
+const askAboutCodes = (lessons: Placed[], { catalogue = [], yearGroup }: Options, issues: Issues) => {
+  if (!catalogue.length) return;
+  const asked = new Set<string>();
+  for (const lesson of lessons) {
+    if (asked.has(lesson.name) || !looksLikeCode(lesson.name) || recognise(lesson.name, catalogue, yearGroup)) continue;
+    asked.add(lesson.name);
+    issues.add("subject", `“${brief(lesson.name)}” looks like a class code. Choose the subject it's for.`, lesson);
   }
 };
 

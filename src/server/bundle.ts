@@ -8,7 +8,7 @@ import { importingWorks } from "./import/client";
 import { MICROS_PER_CENT } from "./import/models";
 import { schoolDataFrom, settingsFrom } from "./school";
 import { iso, monthOf, startOfDay } from "./time";
-import { timetableFrom } from "./timetables";
+import { tidySaved, timetableFrom } from "./timetables";
 import { toUser } from "./users";
 
 type Row = {
@@ -47,11 +47,13 @@ export const getBundle = async (db: Db, person: CurrentUser, now = new Date()): 
   const row = rows[0];
   const settings = settingsFrom(row.settings);
   const enabled = settings.importsEnabled && importingWorks() && row.spent < settings.monthlyCapCents * MICROS_PER_CENT;
+  const saved = timetableFrom(row.timetable);
+  const { timetable: mine, tasks } = saved ? await tidySaved(db, person.id, person.schoolId, saved, row.tasks) : { timetable: null, tasks: row.tasks };
   return {
     user: toUser(person),
-    timetable: timetableFrom(row.timetable),
+    timetable: mine,
     school: schoolDataFrom(person.schoolId, row.school),
-    tasks: row.tasks.map((t) => ({ ...t, doneAt: iso(t.doneAt), createdAt: iso(t.createdAt), updatedAt: iso(t.updatedAt) })),
+    tasks: tasks.map((t) => ({ ...t, doneAt: iso(t.doneAt), createdAt: iso(t.createdAt), updatedAt: iso(t.updatedAt) })),
     announcements: row.announcements.map((a) => ({ ...a, startsAt: iso(a.startsAt), endsAt: iso(a.endsAt), createdAt: iso(a.createdAt) })),
     imports: { enabled, remainingToday: Math.max(0, settings.importsPerDay - row.imports_today) },
     serverTime: at,

@@ -9,6 +9,8 @@ export type SchoolSubject = {
   name: string;
   /** Other names for it. Spacing, capitals, "&", "tech" and "maths" are already allowed for. */
   also?: string[];
+  /** What a class code starts with: "MA" for "Ma 3" or "9MAT3". One shared by two subjects in a year is never guessed at. */
+  codes?: string[];
   /** The year groups where everyone has it. Offered first when typing a week in. */
   everyone?: number[];
   /** What the portal calls a whole faculty, when that means this subject in the years everyone has it. */
@@ -39,13 +41,19 @@ const close = (one: string, other: string) => {
   return one === other || (length >= 6 && editDistance(a, b, 2) <= (length >= 9 ? 2 : 1));
 };
 
+/** "Ma 3", "9MAT3", "10 En 2b" and "Science 4" are classes: the part before the number, or null when there isn't one. */
+const beforeNumber = (name: string): string | null => /^(?:(?:[789]|1[0-2])[\s._-]*)?(\p{L}[\p{L}&\s,/().-]*?)[\s._-]*\d{1,2}[a-z]?$/iu.exec(name.trim())?.[1] ?? null;
+
+/** Whether a name looks like a class code and not a name: a few letters and a number. */
+export const looksLikeCode = (name: string) => /^[\p{L}&]{1,5}$/u.test(beforeNumber(name) ?? "");
+
 /** The school's own subject that a name means, or null when it isn't one of them. */
 export const recognise = (name: string, subjects: readonly SchoolSubject[], yearGroup: number): SchoolSubject | null => {
   const words = wordsOf(name);
   if (!words.length) return null;
   const mine = (subject: SchoolSubject) => subject.everyone?.includes(yearGroup) ?? false;
   const runs = (subject: SchoolSubject) => mine(subject) || (subject.chosen?.includes(yearGroup) ?? false);
-  const matching = (same: (a: string, b: string) => boolean) =>
+  const matching = (words: string[], same: (a: string, b: string) => boolean) =>
     subjects.filter((subject) => {
       const faculty = subject.faculty?.toLowerCase();
       // "HSIE" is geography in one year and history in another, and could be either where everyone has both. "HSIE Geography" is
@@ -57,10 +65,26 @@ export const recognise = (name: string, subjects: readonly SchoolSubject[], year
         return wanted.length === rest.length && wanted.every((word, i) => same(word, rest[i]));
       });
     });
-  const exact = matching((a, b) => a === b);
-  if (exact.length) return exact.find(runs) ?? exact[0];
-  const near = matching(close);
-  return near.length === 1 ? near[0] : null;
+  const same = (a: string, b: string) => a === b;
+  const exact = matching(words, same);
+  const running = exact.find(runs);
+  if (running) return running;
+
+  // Not a subject as it stands, so perhaps it's one class of a subject.
+  const base = beforeNumber(name);
+  const start = (base ?? name).replace(/[^\p{L}&]/gu, "").toUpperCase();
+  const coded = subjects.filter((subject) => runs(subject) && subject.codes?.includes(start));
+  if (coded.length === 1) return coded[0];
+  const baseWords = base ? wordsOf(base) : [];
+  const classOf = baseWords.length ? matching(baseWords, same) : [];
+  if (classOf.length) return classOf.find(runs) ?? classOf[0];
+
+  if (exact.length) return exact[0];
+  for (const tried of [words, baseWords]) {
+    const near = tried.length ? matching(tried, close) : [];
+    if (near.length === 1) return near[0];
+  }
+  return null;
 };
 
 const ELECTIVE = "Elective ";

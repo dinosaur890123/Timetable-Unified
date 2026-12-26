@@ -339,4 +339,10 @@ describe("the school's own subjects", () => {
     // On its own, 100 hours is most likely the one everyone has.
     expect(names(one([history("tue", "History (100h) Yr10")], {}, ten))).toEqual(["English", "History"]);
   });
+
+  it("reads class codes, and asks once about one it can't place", () => {
+    const draft = one([cell("tue", "2", "Ma 3"), cell("wed", "2", "9MA3"), cell("thu", "2", "Com 1"), cell("fri", "2", "Com 1")], {}, school);
+    expect(names(draft)).toEqual(["Com 1", "English", "Mathematics"]);
+    expect(messages(draft)).toEqual(["“Com 1” looks like a class code. Choose the subject it's for."]);
+  });
 });
