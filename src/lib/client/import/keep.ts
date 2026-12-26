@@ -59,11 +59,11 @@ export const storedDraft = (slot: Slot): string | null => {
   }
 };
 
-/** Null when there isn't one, it's someone else's, it's for another year, or it's been there for a day. */
+/** Null when there isn't one, it's someone else's, it's for another school year, or it's been there for a day. It follows them to a new year group. */
 export const parseDraft = (stored: string | null, { userId, yearGroup, schoolYear }: Belongs, now = Date.now()): Kept | null => {
   try {
     const kept = JSON.parse(stored ?? "null") as Kept | null;
-    return looksRight(kept) && kept.userId === userId && kept.yearGroup === yearGroup && kept.schoolYear === schoolYear && now - kept.at < DAY ? kept : null;
+    return looksRight(kept) && kept.userId === userId && kept.schoolYear === schoolYear && now - kept.at < DAY ? (kept.yearGroup === yearGroup ? kept : { ...kept, yearGroup }) : null;
   } catch {
     return null;
   }

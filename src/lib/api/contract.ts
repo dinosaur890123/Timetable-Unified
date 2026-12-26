@@ -47,6 +47,8 @@ export const prefsSchema = z.object({
   ambient: z.boolean().default(true),
   clock24: z.boolean().default(false),
   flipWeeks: z.boolean().default(false),
+  /** The school year they last said which year group they're in for, so they're asked once a year. */
+  yearCheckedFor: z.number().int().min(2020).max(2100).nullable().default(null),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 
@@ -72,6 +74,7 @@ const prefsPatchSchema = z
     ambient: pref.ambient.unwrap(),
     clock24: pref.clock24.unwrap(),
     flipWeeks: pref.flipWeeks.unwrap(),
+    yearCheckedFor: pref.yearCheckedFor.unwrap(),
   })
   .partial();
 

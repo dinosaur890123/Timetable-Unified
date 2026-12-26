@@ -23,7 +23,7 @@ describe("an unfinished week", () => {
     const stored = storedDraft("new");
     expect(parseDraft(stored, { ...who, userId: "u2" })).toBeNull();
     expect(parseDraft(stored, { ...who, schoolYear: 2027 })).toBeNull();
-    expect(parseDraft(stored, { ...who, yearGroup: 10 })).toBeNull();
+    expect(parseDraft(stored, { ...who, yearGroup: 10 })).toMatchObject({ yearGroup: 10 }); // it moves up with them
     expect(parseDraft(stored, who, Date.now() + 23 * 3_600_000)).not.toBeNull();
     expect(parseDraft(stored, who, Date.now() + 25 * 3_600_000)).toBeNull();
   });

@@ -11,17 +11,18 @@ import { plural } from "@/lib/client/format";
 import { leaveFor } from "@/lib/client/navigate";
 import { cycleAt } from "@/lib/client/week";
 import type { Prefs } from "@/lib/api/contract";
-import { scheduleFor, schoolYearFor } from "@/lib/timetable/engine";
+import { scheduleFor, schoolYearFor, supportedYears } from "@/lib/timetable/engine";
 import type { Week } from "@/lib/timetable/types";
 import { Button } from "../ui/Button";
 import { Segmented, Switch } from "../ui/Choices";
 import { confirm } from "../ui/Confirm";
 import { cx } from "../ui/cx";
-import { Field, Input } from "../ui/Field";
+import { Field, Input, Select } from "../ui/Field";
 import { Dialog } from "../ui/Modal";
 import { PageHeader, Row, Section } from "../ui/Page";
 import { toast } from "../ui/Toast";
 import { TOUCH_ONLY, useMedia } from "../ui/useMedia";
+import { changeYear } from "./change-year";
 import { useInstall } from "./install";
 import { leave } from "./Shell";
 import { setUi } from "./ui-state";
@@ -134,6 +135,22 @@ const NameField = () => {
   );
 };
 
+const YEARS = [7, 8, 9, 10, 11, 12];
+
+const YearField = () => {
+  const bundle = useBundle();
+  const today = useToday();
+  const open = supportedYears(bundle.school);
+  const { yearGroup } = bundle.user;
+  return (
+    <Row label="Year" htmlFor="settings-year" hint={open.length > 1 ? "Your timetable comes with you. Only the bells change." : `Only Year ${open[0]} is open so far. The others need their bells first.`}>
+      <Select id="settings-year" value={yearGroup ?? ""} onChange={(e) => changeYear(bundle, Number(e.target.value), today)} className="w-40">
+        {YEARS.map((year) => <option key={year} value={year} disabled={year !== yearGroup && !open.includes(year)}>Year {year}{open.includes(year) ? "" : " (not yet)"}</option>)}
+      </Select>
+    </Row>
+  );
+};
+
 const DeleteAccount = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -187,7 +204,7 @@ const Account = () => {
     <Section title="Account">
       <Row label="Name" htmlFor="settings-name"><NameField /></Row>
       <Row label="Email"><span className="text-fg-2 [overflow-wrap:anywhere]">{user.email}</span></Row>
-      <Row label="Year"><span className="text-fg-2">{user.yearGroup}</span></Row>
+      <YearField />
       {user.role === "admin" && <Row label="You’re an admin" hint="People, bells and dates, announcements and imports."><Button size="sm" href="/admin">Open admin</Button></Row>}
       <Row label="Your data" hint="Everything Synchron has about you, as one file.">
         <Button size="sm" busy={busy} icon={<Download size={15} />} onClick={() => void download()}>Download</Button>

@@ -1,8 +1,8 @@
 import type { Bundle, Task } from "@/lib/api/contract";
 import { sghs } from "@/lib/schools/sghs";
-import { nextSchoolDay, schoolYearFor } from "@/lib/timetable/engine";
+import { moveToYear, nextSchoolDay, schoolYearFor } from "@/lib/timetable/engine";
 import { sampleTimetable } from "@/lib/timetable/fixtures";
-import { addDays } from "@/lib/timetable/time";
+import { addDays, sydneyTime } from "@/lib/timetable/time";
 import type { SchoolData, Timetable } from "@/lib/timetable/types";
 import { nowMs, schoolNow } from "../clock";
 import { adminReply, buildAdmin, showing, type AdminData } from "./admin";
@@ -20,6 +20,7 @@ import { adminReply, buildAdmin, showing, type AdminData } from "./admin";
  *   free         some free periods, and one short day
  *   early        a period 0 and a period 6
  *   long         long names, to see what breaks
+ *   year-10      year 10 is open too, without a period 5
  *   altered      today runs to different bells
  *   admin        an admin, with announcements waiting (and admin-new, admin-trouble: see admin.ts)
  *   offline, broken, slow   how it behaves when the network doesn't
@@ -80,6 +81,10 @@ const timetableFor = (scenario: string, schoolYear: number): Timetable | null =>
 
 const schoolFor = (scenario: string, date: string): SchoolData => {
   const school = structuredClone(sghs.defaults);
+  if (scenario === "year-10") {
+    const [nine] = school.schedules;
+    school.schedules.push({ ...nine, id: "year-10", name: "Year 10", yearGroups: [10], slots: nine.slots.filter((slot) => slot.id !== "5") });
+  }
   if (scenario !== "altered") return school;
   school.schedules.push({
     id: "early-finish",
@@ -133,7 +138,7 @@ const build = (scenario: string): Database => {
     user: {
       id: `student-${scenario}`, name: scenario === "new" ? "" : "Imogen Vale", email: "imogen.vale@example.com", emailVerified: true,
       role: admin ? "admin" : "student", yearGroup: scenario === "new" ? null : 9,
-      prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false }, createdAt: iso(400 * HOUR),
+      prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false, yearCheckedFor: null }, createdAt: iso(400 * HOUR),
     },
     timetable, school, tasks: tasksFor(timetable, school, date), announcements: [],
     imports: { enabled: true, remainingToday: 5 }, serverTime: iso(),
@@ -180,6 +185,7 @@ export const fakeFetch = async (path: string, init: RequestInit): Promise<Respon
 
   if (route === "GET /api/bundle") return json({ ...bundle, announcements: showing(db.admin.announcements).filter((a) => !db.dismissed.includes(a.id)), serverTime: iso() } satisfies Bundle);
   if (route === "PATCH /api/profile") {
+    if (body.yearGroup !== undefined) bundle.timetable = moveToYear(bundle.timetable, body.yearGroup, schoolYearFor(bundle.school, sydneyTime(new Date(iso())).date));
     bundle.user = { ...bundle.user, ...body, prefs: { ...bundle.user.prefs, ...body.prefs } };
     return done(json({ user: bundle.user }));
   }

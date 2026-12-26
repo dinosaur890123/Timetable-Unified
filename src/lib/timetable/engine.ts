@@ -180,3 +180,10 @@ export const schoolYearFor = (school: SchoolData, date: string): number => {
   const next = school.terms.filter((t) => t.end >= date).sort((a, b) => a.start.localeCompare(b.start))[0];
   return Number((next?.start ?? date).slice(0, 4));
 };
+
+/**
+ * Takes this school year's timetable along when a student changes year group, so neither week is lost. Classes in a period the new year
+ * doesn't have stay in it, out of sight. One from an earlier year is left as the record it is.
+ */
+export const moveToYear = (timetable: Timetable | null, yearGroup: number, schoolYear: number): Timetable | null =>
+  timetable && timetable.schoolYear >= schoolYear && timetable.yearGroup !== yearGroup ? { ...timetable, yearGroup } : timetable;

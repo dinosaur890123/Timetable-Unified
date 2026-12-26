@@ -1,4 +1,6 @@
 import type { Bundle, ProfilePatch, Task } from "@/lib/api/contract";
+import { moveToYear, schoolYearFor } from "@/lib/timetable/engine";
+import { sydneyTime } from "@/lib/timetable/time";
 import type { Timetable } from "@/lib/timetable/types";
 import { ApiError, type Api } from "./api";
 
@@ -46,7 +48,9 @@ export const applyOps = (base: Bundle, ops: Op[]): Bundle =>
         return { ...bundle, tasks: bundle.tasks.filter((t) => t.id !== op.taskId) };
       case "profile": {
         const { prefs, ...rest } = op.patch;
-        return { ...bundle, user: { ...bundle.user, ...rest, prefs: { ...bundle.user.prefs, ...prefs } } };
+        // The server moves the timetable to the new year as well (src/server/profile.ts).
+        const timetable = rest.yearGroup === undefined ? bundle.timetable : moveToYear(bundle.timetable, rest.yearGroup, schoolYearFor(bundle.school, sydneyTime(new Date(bundle.serverTime)).date));
+        return { ...bundle, timetable, user: { ...bundle.user, ...rest, prefs: { ...bundle.user.prefs, ...prefs } } };
       }
       case "dismiss":
         return { ...bundle, announcements: bundle.announcements.filter((a) => a.id !== op.announcementId) };
@@ -138,7 +142,7 @@ export const createStore = ({ api, storage, onServerTime, onRefused, onCleared, 
     if (op.kind === "dismiss") await api.dismissAnnouncement(op.announcementId);
     if (op.kind === "profile") {
       const { user } = await api.patchProfile(op.patch);
-      return (b) => ({ ...b, user });
+      return (b) => ({ ...applyOps(b, [op]), user });
     }
     return (b) => applyOps(b, [op]);
   };

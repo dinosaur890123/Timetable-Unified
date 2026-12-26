@@ -7,7 +7,7 @@ import { applyOps, createStore, queueOp, STORE_KEY, type Op } from "./store";
 
 const task = (id: string, title = id): Task => ({ id, title, notes: "", subjectId: null, due: null, dueSlotId: null, doneAt: null, createdAt: "2026-05-01", updatedAt: "2026-05-01" });
 const bundle = (id = "imogen", tasks: Task[] = []): Bundle => ({
-  user: { id, name: "Imogen", email: "i@example.com", emailVerified: true, role: "student", yearGroup: 9, createdAt: "2026-01-01", prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false } },
+  user: { id, name: "Imogen", email: "i@example.com", emailVerified: true, role: "student", yearGroup: 9, createdAt: "2026-01-01", prefs: { theme: "system", accent: "blue", ambient: true, clock24: false, flipWeeks: false, yearCheckedFor: null } },
   timetable: sampleTimetable(), school: sghs.defaults, tasks,
   announcements: [{ id: "a1", title: "Sport", body: "", tone: "info", startsAt: "", endsAt: null, createdAt: "" }],
   imports: { enabled: true, remainingToday: 5 }, serverTime: "2026-05-11T00:00:00Z",

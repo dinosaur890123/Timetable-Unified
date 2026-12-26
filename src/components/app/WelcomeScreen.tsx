@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { store, useAppState } from "@/lib/client/app";
-import { supportedYears } from "@/lib/timetable/engine";
+import { useToday } from "@/lib/client/clock";
+import { yearPatch } from "@/lib/client/year";
+import { schoolYearFor, supportedYears } from "@/lib/timetable/engine";
 import { DayMark } from "../ring/DayMark";
 import { Button } from "../ui/Button";
 import { Choice } from "../ui/Choices";
@@ -22,6 +24,7 @@ export const WelcomeScreen = () => {
   const [year, setYear] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
   const [going, setGoing] = useState(false);
+  const today = useToday();
   const supported = useMemo(() => (bundle ? supportedYears(bundle.school) : []), [bundle]);
   const name = typed ?? user?.name ?? "";
   const chosen = year ?? (supported.length === 1 ? String(supported[0]) : null);
@@ -42,11 +45,14 @@ export const WelcomeScreen = () => {
     setAsked(true);
     if (!name.trim() || !chosen) return;
     setGoing(true);
-    store.patchProfile({ name: name.trim(), yearGroup: Number(chosen) });
+    store.patchProfile({ name: name.trim(), ...yearPatch(bundle.school, Number(chosen), today) });
     // Reading a screenshot needs to know the year, so let that arrive first. Without a connection it waits in the outbox instead.
     await Promise.race([store.settled(), new Promise((resolve) => setTimeout(resolve, 5000))]);
     router.push("/import");
   };
+  // Over summer "what year are you in" has two answers.
+  const schoolYear = schoolYearFor(bundle.school, today);
+  const ahead = schoolYear > Number(today.slice(0, 4));
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-[29rem] content-center px-5 py-12">
       <DayMark size={40} />
@@ -57,7 +63,7 @@ export const WelcomeScreen = () => {
           <Input value={name} onChange={(e) => setTyped(e.target.value)} maxLength={40} autoComplete="given-name" enterKeyHint="next" />
         </Field>
         <fieldset className="grid gap-1.5">
-          <legend className="mb-1.5 text-small font-medium">What year are you in?</legend>
+          <legend className="mb-1.5 text-small font-medium">{ahead ? `What year will you be in, in ${schoolYear}?` : "What year are you in?"}</legend>
           <Choice
             label="Year" value={chosen} onChange={setYear} className="grid-cols-3 max-[29rem]:grid-cols-2"
             options={YEARS.map((y) => ({ value: String(y), label: `Year ${y}`, disabled: !supported.includes(y) }))}

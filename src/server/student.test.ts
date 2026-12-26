@@ -11,6 +11,8 @@ import { DELETE as deleteTimetable, PUT as putTimetable } from "@/app/api/timeta
 import { bundleSchema, type Task } from "@/lib/api/contract";
 import { sghs } from "@/lib/schools/sghs";
 import { sampleTimetable } from "@/lib/timetable/fixtures";
+import { schoolYearFor } from "@/lib/timetable/engine";
+import { sydneyTime } from "@/lib/timetable/time";
 import { settled } from "@/server/background";
 import { getDb } from "@/server/db";
 import { announcement, announcementDismissal, dailyActive, feedback, importLog, job, schoolConfig, session, task, timetable, user, verification } from "@/server/db/schema";
@@ -147,6 +149,27 @@ describe("the profile", () => {
     const { cookie } = await person({ yearGroup: null });
     expect((await patch(cookie, { yearGroup: 10 })).json.error).toEqual({ code: "bad_request", message: "We don't have Year 10's bell times yet." });
     expect((await patch(cookie, { yearGroup: 6 })).status).toBe(400);
+  });
+
+  it("takes this year's timetable to a new year group, and leaves an old one alone", async () => {
+    const [year9] = sghs.defaults.schedules;
+    const data = { ...sghs.defaults, schedules: [{ ...year9, yearGroups: [9, 10] }] };
+    await (await getDb()).insert(schoolConfig).values({ schoolId: "sghs", data }).onConflictDoUpdate({ target: schoolConfig.schoolId, set: { data } });
+    const saved = async (cookie: string) => bundleSchema.parse((await call(bundle, { cookie })).json).timetable;
+    const thisYear = schoolYearFor(sghs.defaults, sydneyTime().date);
+
+    const { cookie } = await person();
+    const bystander = await person();
+    for (const one of [cookie, bystander.cookie]) await call(putTimetable, { method: "PUT", body: { timetable: sampleTimetable(thisYear) }, cookie: one });
+    expect((await patch(cookie, { yearGroup: 10, prefs: { yearCheckedFor: thisYear } })).json.user).toMatchObject({ yearGroup: 10, prefs: { yearCheckedFor: thisYear } });
+    expect(await saved(cookie)).toEqual({ ...sampleTimetable(thisYear), yearGroup: 10 });
+    expect(await saved(bystander.cookie)).toEqual(sampleTimetable(thisYear));
+
+    const old = await person();
+    await call(putTimetable, { method: "PUT", body: { timetable: sampleTimetable(thisYear - 1) }, cookie: old.cookie });
+    await patch(old.cookie, { yearGroup: 10 });
+    expect((await saved(old.cookie))?.yearGroup).toBe(9);
+    expect((await patch(old.cookie, { yearGroup: 11 })).status).toBe(400);
   });
 
   it("can't be used to become an admin or anyone else", async () => {

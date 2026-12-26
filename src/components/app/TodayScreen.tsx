@@ -24,6 +24,7 @@ import { useHotkeys } from "./hotkeys";
 import { SubjectDot } from "./SubjectTile";
 import { backToNow, goToDay } from "./ui-state";
 import { useTodayView } from "./use-day";
+import { YearNotice } from "./YearNotice";
 import "./today.css";
 
 /** The words in the ring. The big one shrinks to fit when it isn't a time. */
@@ -161,6 +162,7 @@ export const TodayScreen = () => {
       <div className="today__day" key={shown.date}>
         {/* After school and over a weekend Today is already on the next day, and that's when news about it matters. */}
         {!away && <Announcements items={announcements} className="mb-5" />}
+        {!away && <YearNotice className="mb-5" />}
         {view.heading && (
           <div className="mb-3">
             <h2 className="text-heading font-semibold">{view.heading.title}</h2>

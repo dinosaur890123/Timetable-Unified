@@ -319,3 +319,33 @@ test("with reduced motion the ring is still and everything's still there", async
   await expect(page.locator(".dial__still")).toBeVisible();
   await expect(focus(page)).toContainText("English");
 });
+
+test("changing year group keeps both weeks, and can be undone", async ({ page }) => {
+  const problems = await open(page, `/settings?${MONDAY}&fixture=year-10`);
+  const year = page.getByRole("combobox", { name: "Year" });
+  await expect(year).toHaveValue("9");
+  await expect(year.getByRole("option", { name: "Year 11 (not yet)" })).toBeDisabled();
+  await year.selectOption("10");
+  await expect(page.getByRole("status").filter({ hasText: "You’re in Year 10. 10 classes are in a period Year 10 doesn’t have, so they’re hidden." })).toBeVisible();
+  await expect(page.getByText("25 classes")).toHaveCount(2);
+  await page.reload();
+  await expect(year).toHaveValue("10");
+  await expect(page.getByText("25 classes")).toHaveCount(2);
+  await year.selectOption("9");
+  await expect(page.getByText("30 classes")).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).last().click();
+  await expect(year).toHaveValue("10");
+  expect(problems).toEqual([]);
+});
+
+test("a new school year asks which year they're in, once", async ({ page }) => {
+  await open(page, "/today?at=2027-02-03T08:00&fixture=year-10");
+  const question = page.getByText("Which year are you in for 2027?");
+  await expect(question).toBeVisible();
+  await page.getByRole("button", { name: "Year 10", exact: true }).click();
+  await expect(question).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await expect(page.locator(".today__day")).not.toContainText("isn’t here yet");
+});
