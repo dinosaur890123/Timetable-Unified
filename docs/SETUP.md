@@ -173,5 +173,5 @@ is in `.env.local`.
 
 ### Adding a school
 
-Write its bells and terms in a file next to `src/lib/schools/sghs.ts`, list it in `index.ts`, and add its hostname in Vercel. Its students, admins, settings, spending
+Write its bells, terms and subjects in a file next to `src/lib/schools/sghs.ts`, list it in `index.ts`, and add its hostname in Vercel. Its students, admins, settings, spending
 and announcements are kept apart from the others'.

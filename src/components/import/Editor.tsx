@@ -128,7 +128,7 @@ export const Editor = ({ slot, work, restored, schedule, picture, landing, onClo
     if (open?.kind === "class" && open.key === key) setOpen(null);
   };
   const newSubject = (name: string) => {
-    const added = addSubject(week, name, saved?.subjects);
+    const added = addSubject(week, name, saved?.subjects, work.yearGroup);
     if (!added) return;
     const existed = added.week === week;
     if (!existed) change(() => added.week);

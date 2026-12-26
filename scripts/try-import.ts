@@ -47,7 +47,7 @@ const main = async () => {
   const drawn = Date.now();
   const { looks, usage } = await readWithOpenAI({ views, schedule, homeSlotName: school.homeSlotName, model: values.model, userId: "try-import" });
   const read = Date.now();
-  const outcome = interpret({ looks }, { schedule, yearGroup, week });
+  const outcome = interpret({ looks }, { schedule, yearGroup, week, catalogue: school.subjects });
 
   if (values.json) console.log(JSON.stringify(outcome, null, 2));
   else if ("failure" in outcome) console.log(`${outcome.failure.code}: ${outcome.failure.message}`);

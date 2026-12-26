@@ -1,3 +1,4 @@
+import { sghsSubjects } from "./sghs-subjects";
 import type { SchoolConfig } from "./types";
 
 // Year 9's bells, as given by a student. Other year groups run to different times, so they need schedules of their own
@@ -14,6 +15,7 @@ export const sghs: SchoolConfig = {
   shortName: "SGHS",
   hosts: ["sghs.synchron.work"],
   homeSlotName: "Hive",
+  subjects: sghsSubjects,
   defaults: {
     schedules: [
       {

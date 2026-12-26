@@ -1,0 +1,97 @@
+import { editDistance, subjectName } from "@/server/import/names"; // pure, so the browser can use it too
+
+/**
+ * The subjects a school runs. Portals print them every which way ("Design & Technology (200h) Yr9", "COMPUTER TECH"), and this is
+ * how each gets one neat name, wherever it was read or typed. A subject that isn't listed is still fine: it keeps the name it had.
+ */
+export type SchoolSubject = {
+  /** As it's shown. Its id comes from this, so changing one splits it from what students have already saved. */
+  name: string;
+  /** Other names for it. Spacing, capitals, "&", "tech" and "maths" are already allowed for. */
+  also?: string[];
+  /** The year groups where everyone has it. Offered first when typing a week in. */
+  everyone?: number[];
+  /** What the portal calls a whole faculty, when that means this subject in the years everyone has it. */
+  faculty?: string;
+  /** Chosen by some, in years 9 and 10. */
+  elective?: boolean;
+  /** The elective exists but isn't running, so it's recognised and not suggested. */
+  notRunning?: boolean;
+  /** The colour (Subject.colour) closest to the portal's. Left out when we haven't seen it. */
+  colour?: number;
+};
+
+const WORDS: Record<string, string> = { tech: "technology", technologies: "technology", maths: "mathematics", math: "mathematics", computer: "computing", photographic: "photography", activities: "activity", sport: "sports" };
+const IGNORED = new Set(["and", "the", "of", "elective"]);
+
+const wordsOf = (name: string) =>
+  name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((word) => word && !IGNORED.has(word))
+    .map((word) => WORDS[word] ?? word);
+
+/** Only long words can be a letter or two out. "Wood" and "Food" are different subjects, "Mathernatics" isn't. */
+const close = (one: string, other: string) => {
+  const [a, b] = [one, other].map((word) => word.replace(/rn/g, "m").replace(/vv/g, "w")); // which look the same on a screen
+  const length = Math.min(one.length, other.length);
+  return one === other || (length >= 6 && editDistance(a, b, 2) <= (length >= 9 ? 2 : 1));
+};
+
+/** The school's own subject that a name means, or null when it isn't one of them. */
+export const recognise = (name: string, subjects: readonly SchoolSubject[], yearGroup: number): SchoolSubject | null => {
+  const words = wordsOf(name);
+  if (!words.length) return null;
+  const mine = (subject: SchoolSubject) => subject.everyone?.includes(yearGroup) ?? false;
+  const matching = (same: (a: string, b: string) => boolean) =>
+    subjects.filter((subject) => {
+      const faculty = subject.faculty?.toLowerCase();
+      // "HSIE" is geography in one year and history in another. "HSIE Geography" is geography in any.
+      if (faculty && words.length === 1 && words[0] === faculty) return mine(subject);
+      const rest = faculty && words[0] === faculty ? words.slice(1) : words;
+      return [subject.name, ...(subject.also ?? [])].some((known) => {
+        const wanted = wordsOf(known);
+        return wanted.length === rest.length && wanted.every((word, i) => same(word, rest[i]));
+      });
+    });
+  const exact = matching((a, b) => a === b);
+  if (exact.length) return exact.find(mine) ?? exact[0];
+  const near = matching(close);
+  return near.length === 1 ? near[0] : null;
+};
+
+const ELECTIVE = "Elective ";
+export type NeatName = {
+  name: string;
+  /** It might be the elective or the one everyone has: the picture as a whole decides. */
+  unsure?: true;
+};
+
+/**
+ * The neat name for a printed one. Some subjects are both compulsory and an elective in the same year, and a student can have the
+ * two at once, so the elective says so. The compulsory course is 100 hours, so 200 has to be the elective.
+ */
+export const neatName = (printed: string, subjects: readonly SchoolSubject[], yearGroup: number): NeatName => {
+  const tidy = subjectName(printed);
+  const found = recognise(tidy, subjects, yearGroup);
+  if (!found) return { name: tidy };
+  if (!found.elective || !found.everyone?.includes(yearGroup)) return { name: found.name };
+  const hours = Number(/(\d{2,3})\s*-?\s*(?:h|hr|hrs|hour|hours)\b/i.exec(printed)?.[1] ?? 0);
+  if (/\belective\b/i.test(printed) || hours >= 200) return { name: ELECTIVE + found.name };
+  return hours ? { name: ELECTIVE + found.name, unsure: true } : { name: found.name };
+};
+
+/** What the elective would be called if it turned out to be the one everyone has. */
+export const withoutElective = (name: string) => (name.startsWith(ELECTIVE) ? name.slice(ELECTIVE.length) : name);
+
+/** Names to offer someone typing a week in: what everyone in their year has, then the electives. */
+export const offered = (subjects: readonly SchoolSubject[], yearGroup: number): { everyone: string[]; electives: string[] } => {
+  const has = (subject: SchoolSubject) => subject.everyone?.includes(yearGroup) ?? false;
+  return {
+    everyone: subjects.filter(has).map((subject) => subject.name),
+    electives: subjects.filter((subject) => subject.elective && !subject.notRunning).map((subject) => (has(subject) ? ELECTIVE : "") + subject.name).sort((a, b) => a.localeCompare(b)),
+  };
+};

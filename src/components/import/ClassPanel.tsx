@@ -16,6 +16,7 @@ import { Field, Input } from "../ui/Field";
 import { Crop, Whole, type Shown } from "./PictureView";
 import { SubjectDot } from "../app/SubjectTile";
 import { SubjectChips } from "./SubjectChips";
+import { useYear } from "./use-year";
 
 export type Change = (next: (week: WeekDraft) => WeekDraft, tag?: string) => void;
 
@@ -80,6 +81,7 @@ type Props = {
 /** Everything about one slot: what it looked like, what's in doubt, and what it says. Give it a `key` for each slot. */
 export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, typed, stepping, onOpenPicture, onNext, onDone, onFilled, onMove }: Props) => {
   const id = useId();
+  const year = useYear();
   const answer = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (stepping) answer.current?.focus({ preventScroll: true }); }, [stepping]);
   // The doubts there were when this was opened. They stay in place as they're settled, so nothing jumps under a finger.
@@ -105,7 +107,7 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
   const chooseSubject = (name: string) => {
     const filling = !cell;
     change((w) => {
-      const added = addSubject(w, name, known);
+      const added = addSubject(w, name, known, year);
       return added && w.cells[slotKey]?.subjectId !== added.id ? put(added.week, slotKey, added.id) : settle(w, slotKey);
     });
     setChoosing(false);
@@ -115,7 +117,7 @@ export const ClassPanel = ({ week, slotKey, change, known, picture, box, left, t
     const { field, value } = choice;
     if (field === "subject") {
       return change((w) => {
-        const added = value ? addSubject(w, value, known) : null;
+        const added = value ? addSubject(w, value, known, year) : null;
         if (!added) return w;
         // Only the subject is answered. Doubts about the teacher or room are still there.
         const flags = w.flags.filter((f) => f.key !== slotKey || f.field !== "subject");

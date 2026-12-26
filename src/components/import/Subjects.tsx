@@ -3,7 +3,7 @@
 import { Palette, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import { classesOf, detailsFor, editSubjectDetails, MAX, type WeekDraft } from "@/lib/client/import/editor";
-import { USUAL } from "@/lib/client/import/subjects";
+import { ELECTIVES_EACH, inSchoolOrder, offersFor } from "@/lib/client/import/subjects";
 import type { Subject } from "@/lib/timetable/types";
 import { SubjectDot } from "../app/SubjectTile";
 import { Button } from "../ui/Button";
@@ -13,6 +13,7 @@ import { Sheet } from "../ui/Modal";
 import type { Change } from "./ClassPanel";
 import { focusSlot } from "./EditGrid";
 import { SubjectChips } from "./SubjectChips";
+import { useYear } from "./use-year";
 
 type Props = {
   week: WeekDraft;
@@ -22,8 +23,25 @@ type Props = {
   onChoose: (id: string) => void;
 };
 
-const inOrder = (week: WeekDraft) => [...week.subjects].sort((a, b) => a.name.localeCompare(b.name));
-const unused = (week: WeekDraft) => USUAL.filter((name) => !week.subjects.some((s) => s.name.toLowerCase() === name.toLowerCase()));
+/** What they haven't added yet. The electives go once they have as many as most people do. */
+const unused = (week: WeekDraft, year: number) => {
+  const { everyone, electives } = offersFor(year);
+  const has = (name: string) => week.subjects.some((s) => s.name.toLowerCase() === name.toLowerCase());
+  return { everyone: everyone.filter((name) => !has(name)), electives: electives.filter(has).length >= ELECTIVES_EACH ? [] : electives.filter((name) => !has(name)) };
+};
+
+const Offers = ({ title, names, onAdd }: { title?: string; names: string[]; onAdd: (name: string) => void }) => {
+  const id = useId();
+  if (!names.length) return null;
+  return (
+    <div role="group" aria-labelledby={title && id} aria-label={title ? undefined : "Subjects to add"} className="mt-5 first:mt-3">
+      {title && <h3 id={id} className="mb-2 text-small text-fg-3">{title}</h3>}
+      <div className="chips">
+        {names.map((name) => <button key={name} type="button" onClick={() => onAdd(name)} className="chip chip--new"><Plus size={13} aria-hidden className="shrink-0" />{name}</button>)}
+      </div>
+    </div>
+  );
+};
 
 const Row = ({ week, subject, on, detail, onChoose }: { week: WeekDraft; subject: Subject; on?: boolean; detail?: string; onChoose: (id: string) => void }) => (
   <button type="button" data-subject={subject.colour} aria-pressed={on} onClick={() => onChoose(subject.id)} className={cx("subject", on && "subject--on")}>
@@ -37,6 +55,7 @@ const Row = ({ week, subject, on, detail, onChoose }: { week: WeekDraft; subject
 /** Every subject in the week, to change one everywhere at once. */
 export const SubjectList = ({ week, onChoose, bare }: Pick<Props, "week" | "onChoose"> & { bare?: boolean }) => {
   const id = useId();
+  const year = useYear();
   if (!week.subjects.length) return null;
   return (
     <section aria-labelledby={bare ? undefined : id}>
@@ -46,7 +65,7 @@ export const SubjectList = ({ week, onChoose, bare }: Pick<Props, "week" | "onCh
           <p className="mt-0.5 text-small text-pretty text-fg-2">Choose one to change its name or colour everywhere.</p>
         </div>
       )}
-      <ul className="-mx-3">{inOrder(week).map((s) => <li key={s.id}><Row week={week} subject={s} onChoose={onChoose} /></li>)}</ul>
+      <ul className="-mx-3">{inSchoolOrder(week.subjects, year).map((s) => <li key={s.id}><Row week={week} subject={s} onChoose={onChoose} /></li>)}</ul>
     </section>
   );
 };
@@ -55,7 +74,8 @@ export const SubjectList = ({ week, onChoose, bare }: Pick<Props, "week" | "onCh
 export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOpen }: Props & { fresh: boolean; change: Change; onOpen: (id: string) => void }) => {
   const id = useId();
   const type = (subject: string, field: "teacher" | "room", value: string) => change((w) => editSubjectDetails(w, subject, { [field]: value || null }), `${subject}-${field}`);
-  const usual = unused(week);
+  const year = useYear();
+  const { everyone, electives } = unused(week, year);
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="text-lead font-semibold">Subjects</h2>
@@ -63,7 +83,7 @@ export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOp
       <SubjectChips key={week.subjects.length} label="Add a subject" hideLabel placeholder="Add a subject" quiet focus={!week.subjects.length} subjects={[]} hidden={week.subjects} value={null} onChoose={onAdd} />
       {week.subjects.length > 0 && (
         <ul className="-mx-3 mt-3">
-          {inOrder(week).map((s) => {
+          {inSchoolOrder(week.subjects, year).map((s) => {
             const { teacher, room } = detailsFor(week, s.id);
             const on = brush === s.id;
             return (
@@ -82,14 +102,8 @@ export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOp
           })}
         </ul>
       )}
-      {usual.length > 0 && (
-        <div className={week.subjects.length ? "mt-5" : "mt-3"}>
-          {week.subjects.length > 0 && <h3 className="mb-2 text-small text-fg-3">Most people also have</h3>}
-          <div className="chips">
-            {usual.map((name) => <button key={name} type="button" onClick={() => onAdd(name)} className="chip chip--new"><Plus size={13} aria-hidden className="shrink-0" />{name}</button>)}
-          </div>
-        </div>
-      )}
+      <Offers title={`Everyone in Year ${year}`} names={everyone} onAdd={onAdd} />
+      <Offers title="Electives" names={electives} onAdd={onAdd} />
     </section>
   );
 };
@@ -97,19 +111,24 @@ export const SubjectBench = ({ week, brush, fresh, change, onAdd, onChoose, onOp
 /** On a phone: subjects along the bottom, under a thumb. */
 export const SubjectTray = ({ week, brush, onAdd, onChoose }: Props) => {
   const [adding, setAdding] = useState(false);
+  const year = useYear();
+  const { everyone, electives } = unused(week, year);
+  const add = (name: string) => { setAdding(false); onAdd(name); };
   return (
     <>
       <div role="group" aria-label="Subjects" className="tray">
         <button type="button" onClick={() => setAdding(true)} className="chip chip--new"><Plus size={13} aria-hidden className="shrink-0" />Subject</button>
-        {inOrder(week).map((s) => (
+        {inSchoolOrder(week.subjects, year).map((s) => (
           <button key={s.id} type="button" data-subject={s.colour} aria-pressed={brush === s.id} onClick={() => onChoose(s.id)} className={cx("chip", brush === s.id && "chip--on")}>
             <span className="truncate">{s.name}</span>
           </button>
         ))}
-        {unused(week).map((name) => <button key={name} type="button" onClick={() => onAdd(name)} aria-label={`Add ${name}`} className="chip chip--new"><Plus size={13} aria-hidden className="shrink-0" />{name}</button>)}
+        {everyone.map((name) => <button key={name} type="button" onClick={() => onAdd(name)} aria-label={`Add ${name}`} className="chip chip--new"><Plus size={13} aria-hidden className="shrink-0" />{name}</button>)}
       </div>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Add a subject">
-        <SubjectChips label="Subject" hideLabel subjects={[]} hidden={week.subjects} value={null} onChoose={(name) => { setAdding(false); onAdd(name); }} />
+        <SubjectChips label="Subject" hideLabel quiet subjects={[]} hidden={week.subjects} value={null} onChoose={add} />
+        <Offers title={`Everyone in Year ${year}`} names={everyone} onAdd={add} />
+        <Offers title="Electives" names={electives} onAdd={add} />
       </Sheet>
     </>
   );

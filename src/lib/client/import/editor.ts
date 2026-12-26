@@ -2,6 +2,7 @@ import { subjectId as slugOf, shortCode, editDistance } from "@/server/import/na
 import { mergeWeek } from "@/lib/timetable/engine";
 import type { BellSchedule, ImportDraft, ImportIssue, Lesson, Subject, Timetable, Week } from "@/lib/timetable/types";
 import { SUBJECT_PALETTE } from "../palette";
+import { keptColours, schoolName } from "./subjects";
 
 /**
  * One week being put together, from a screenshot, by hand, or to change one that's saved. Everything here takes a week and gives
@@ -202,25 +203,30 @@ export const move = (week: WeekDraft, from: Key, to: Key): WeekDraft => {
 
 /** Far apart first, so the first few subjects someone adds can't be mistaken for each other. Stone comes last. */
 const SPREAD = [6, 0, 4, 9, 1, 11, 8, 3, 10, 5, 2, 7];
-const newColour = (used: number[]) => {
-  const uses = SUBJECT_PALETTE.map((_, i) => used.filter((c) => c === i).length);
+const newColour = (used: number[], usual?: number, kept: number[] = []) => {
+  if (usual !== undefined && !used.includes(usual)) return usual;
+  const uses = SUBJECT_PALETTE.map((_, i) => Math.max(used.filter((c) => c === i).length, kept.includes(i) ? 1 : 0));
   return SPREAD.find((i) => uses[i] === Math.min(...uses))!;
 };
 
 export const isBlank = (name: string) => !tidy(name);
 
-/** Finds a subject by name, or makes it. `known` are the ones they already have, whose colours and short names carry over. */
-export const addSubject = (week: WeekDraft, name: string, known: Subject[] = []): { week: WeekDraft; id: string } | null => {
+/**
+ * Finds a subject by name, or makes it. `known` are the ones they already have, whose colours and short names carry over. With a year
+ * group, one the school teaches gets the id and colour a screenshot would give it, even if they'd rather call it something else.
+ */
+export const addSubject = (week: WeekDraft, name: string, known: Subject[] = [], yearGroup?: number): { week: WeekDraft; id: string } | null => {
   const clean = tidy(name)?.slice(0, MAX.name).trim();
   if (!clean) return null;
-  const id = slugOf(clean);
+  const official = yearGroup === undefined ? null : schoolName(clean, yearGroup);
+  const id = slugOf(official?.name ?? clean);
   const same = (s: Subject) => s.id === id || s.name.toLowerCase() === clean.toLowerCase();
   const here = week.subjects.find(same);
   if (here) return { week, id: here.id };
   if (week.subjects.length >= MAX.subjects) return null;
   const mine = known.find(same);
   if (mine) return { week: { ...week, subjects: [...week.subjects, mine] }, id: mine.id };
-  const made: Subject = { id, name: clean, short: shortCode(clean, new Set(week.subjects.map((s) => s.short))), colour: newColour(week.subjects.map((s) => s.colour)) };
+  const made: Subject = { id, name: clean, short: shortCode(clean, new Set(week.subjects.map((s) => s.short))), colour: newColour(week.subjects.map((s) => s.colour), official?.colour, yearGroup === undefined ? [] : keptColours(yearGroup)) };
   return { week: { ...week, subjects: [...week.subjects, made] }, id };
 };
 

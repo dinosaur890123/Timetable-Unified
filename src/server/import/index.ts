@@ -112,7 +112,7 @@ export const importPicture = async (db: Db, person: CurrentUser, request: Reques
   try {
     const result = await readPicture({ views, schedule, homeSlotName: schoolById(person.schoolId).homeSlotName, model, userId: person.id });
     usage = result.usage;
-    outcome = interpret(result, { schedule, yearGroup, week, known });
+    outcome = interpret(result, { schedule, yearGroup, week, known, catalogue: schoolById(person.schoolId).subjects });
   } catch (error) {
     if (error instanceof ReadError) {
       usage = error.usage ?? NO_USAGE;

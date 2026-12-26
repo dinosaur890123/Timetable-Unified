@@ -307,3 +307,36 @@ describe("the question", () => {
     expect(shape.safeParse({ ...good, cells: [{ ...cell("mon", "1", "Music"), rail: "7" }] }).success).toBe(false);
   });
 });
+
+describe("the school's own subjects", () => {
+  const school = { catalogue: sghs.subjects };
+  const names = (draft: ImportDraft) => draft.subjects.map(({ name }) => name).sort();
+
+  it("get one neat name however they're printed", () => {
+    const draft = one([cell("tue", "2", "Textiles (200h)"), cell("wed", "2", "TEXTILES TECHNOLOGY"), cell("thu", "2", "Computer Tech (100h)")], {}, school);
+    expect(names(draft)).toEqual(["Computing Technology", "English", "Textiles Technology"]);
+    expect(draft.issues.filter(({ field }) => field === "subject")).toEqual([]);
+  });
+
+  it("settles a misread name without asking, because there's only one thing it could be", () => {
+    const draft = draftOf([sheet([cell("tue", "2", "Commerce")]), sheet([cell("tue", "2", "Comrnerce")]), sheet([cell("tue", "2", "Cornmerce")])], school);
+    expect(at(draft, 2, "2")?.subject).toBe("Commerce");
+    expect(draft.issues).toEqual([]);
+  });
+
+  it("wears the school's colours, whatever a look made of them", () => {
+    const draft = one([cell("tue", "2", "PDHPE", { colour: "lime" }), cell("wed", "2", "Geography", { colour: "khaki" }), cell("thu", "2", "Assembly", { colour: "white" }), cell("fri", "2", "Commerce", { colour: "green" })], {}, school);
+    const colours = Object.fromEntries(draft.subjects.map(({ id, colour }) => [id, colour]));
+    expect(colours).toMatchObject({ english: 1, pdhpe: 4, geography: 3, assembly: 7 });
+    expect(new Set(Object.values(colours)).size).toBe(5);
+  });
+
+  it("keeps history and elective history apart in Year 10", () => {
+    const ten = { ...school, yearGroup: 10 };
+    const history = (day: Cell["day"], printed: string) => ({ ...cell(day, "2", ""), subject: printed });
+    expect(names(one([history("tue", "History Yr10"), history("wed", "History (200h) Yr10")], {}, ten))).toEqual(["Elective History", "English", "History"]);
+    expect(names(one([history("tue", "History Yr10"), history("wed", "History (100h) Yr10")], {}, ten))).toEqual(["Elective History", "English", "History"]);
+    // On its own, 100 hours is most likely the one everyone has.
+    expect(names(one([history("tue", "History (100h) Yr10")], {}, ten))).toEqual(["English", "History"]);
+  });
+});

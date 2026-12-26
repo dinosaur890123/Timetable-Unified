@@ -28,7 +28,7 @@ To put it online, follow [docs/SETUP.md](docs/SETUP.md).
 | | |
 | --- | --- |
 | `src/lib/timetable` | Works out what any day looks like: bells, terms, week A or B. No clock, no network |
-| `src/lib/schools` | One file per school |
+| `src/lib/schools` | Each school's bells, terms and subjects. A subject's other names go in `sghs-subjects.ts`, so it reads neatly however it's printed |
 | `src/lib/api/contract.ts` | What the browser and server say to each other. Routes are listed in [docs/CONTRACT.md](docs/CONTRACT.md) |
 | `src/server` | Accounts, database, admin, and reading screenshots (`import/`) |
 | `src/lib/client` | The copy kept on the device, working offline, the app's one clock |

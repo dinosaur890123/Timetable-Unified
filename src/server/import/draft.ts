@@ -1,7 +1,8 @@
 import { toMinutes } from "@/lib/timetable/time";
 import { importDraftSchema, type BellSchedule, type BellSlot, type ImportDraft, type ImportIssue, type Lesson, type Subject, type Week } from "@/lib/timetable/types";
+import { neatName, recognise, withoutElective, type SchoolSubject } from "@/lib/schools/subjects";
 import { assignColours } from "./colours";
-import { editDistance, plain, roomName, shortCode, subjectId, subjectName, teacherName, yearsIn } from "./names";
+import { editDistance, plain, roomName, shortCode, subjectId, teacherName, yearsIn } from "./names";
 import { DAYS, type Cell, type CellColour, type Reading } from "./reading";
 
 /**
@@ -23,12 +24,16 @@ export type Options = {
   week: Week | null;
   /** Subjects already in their timetable, so the other week comes out with the same names and colours. */
   known?: Subject[];
+  /** What the school teaches. Anything else keeps the name that was printed. */
+  catalogue?: readonly SchoolSubject[];
 };
 
 type Placed = {
   weekday: number;
   slot: BellSlot;
   name: string;
+  /** Printed like the elective, but it could be the compulsory one. See settleElectives. */
+  unsure?: true;
   teacher: string | null;
   room: string | null;
   colour: CellColour | null;
@@ -47,7 +52,7 @@ export const buildDraft = (taken: Look[], options: Options): ImportDraft => {
   const sheets = taken.map(({ sheet }) => sheet);
   const looks = taken.map(({ sheet, colour }) => {
     const own = new Issues();
-    const placed = sheet.cells.flatMap((cell) => place(colour ? cell : { ...cell, colour: null }, options.schedule, own));
+    const placed = sheet.cells.flatMap((cell) => place(colour ? cell : { ...cell, colour: null }, options, own));
     return { lessons: onePerSlot(placed, options.schedule, own), issues: own };
   });
   // Trouble with a single look only matters if most of them had it.
@@ -57,6 +62,7 @@ export const buildDraft = (taken: Look[], options: Options): ImportDraft => {
   if (hard) {
     issues.add("general", "This picture is hard to read, so check every class. A sharp screenshot from a computer works much better, if you can get one.");
   }
+  settleElectives(lessons, options.known ?? []);
   settleNames(lessons, issues);
   checkTeachers(lessons, issues);
   checkRooms(lessons, issues);
@@ -64,7 +70,7 @@ export const buildDraft = (taken: Look[], options: Options): ImportDraft => {
   checkWholePicture(sheets, lessons, options, issues);
 
   const week = readWeek(sheets.flatMap(({ headers }) => headers), options.week, hard, issues);
-  const subjects = makeSubjects(lessons, options.known ?? []);
+  const subjects = makeSubjects(lessons, options);
   return importDraftSchema.parse({
     week,
     subjects,
@@ -141,8 +147,8 @@ const slotsFromTimes = (cell: Pick<Cell, "time">, schedule: BellSchedule): BellS
   return schedule.slots.filter((slot) => slot.kind !== "break" && toMinutes(slot.start) >= toMinutes(first.start) && toMinutes(slot.end) <= end + CLOSE);
 };
 
-const place = (cell: Omit<Cell, "colour"> & { colour: CellColour | null }, schedule: BellSchedule, issues: Issues): Placed[] => {
-  const name = subjectName(cell.subject);
+const place = (cell: Omit<Cell, "colour"> & { colour: CellColour | null }, { schedule, yearGroup, catalogue = [] }: Options, issues: Issues): Placed[] => {
+  const { name, unsure } = neatName(cell.subject, catalogue, yearGroup);
   // The scale's own numbers sometimes get taken for classes, and so do breaks.
   if (!/\p{L}{2}/u.test(name) || /^(recess|lunch|break|free|free period|weekend)( \d)?$/i.test(name)) return [];
   const weekday = DAYS.indexOf(cell.day) + 1;
@@ -188,6 +194,7 @@ const place = (cell: Omit<Cell, "colour"> & { colour: CellColour | null }, sched
       weekday,
       slot,
       name,
+      unsure,
       // Nobody needs to know who marks the roll, and it's usually misread from the class underneath.
       teacher: slot.kind === "home" ? null : teacher,
       room: roomName(cell.room),
@@ -204,6 +211,19 @@ const count = <T>(items: T[]) => {
   return counts;
 };
 const digitsOf = (text: string) => text.replace(/\D/g, "");
+
+/**
+ * "History (100h)" in a year where everyone has history could be the compulsory one or a one-year elective. It's only the elective
+ * if the compulsory one is there too.
+ */
+const settleElectives = (lessons: Placed[], known: Subject[]) => {
+  const names = new Set(lessons.map(({ name }) => name));
+  for (const lesson of lessons) {
+    const plainName = withoutElective(lesson.name);
+    if (!lesson.unsure || names.has(plainName) || known.some(({ id }) => id === subjectId(lesson.name))) continue;
+    lesson.name = plainName;
+  }
+};
 
 /** One wrong letter shouldn't make a second subject. The spelling seen most wins, and the odd one out is pointed at. */
 const settleNames = (placed: Placed[], issues: Issues) => {
@@ -389,13 +409,16 @@ const readWeek = (headers: Reading["headers"], asked: Week | null, hard: boolean
   return week;
 };
 
-const makeSubjects = (lessons: Placed[], known: Subject[]): Subject[] => {
+const makeSubjects = (lessons: Placed[], { known = [], catalogue = [], yearGroup }: Options): Subject[] => {
   const mine = new Map(known.map((subject) => [subject.id, subject]));
   const groups = [...Map.groupBy(lessons, ({ name }) => subjectId(name))];
-  // The most common subjects get first pick of the colours, then whichever comes first in the week.
-  const order = groups.map(([id, group], i) => ({ id, group, i })).sort((a, b) => b.group.length - a.group.length || a.i - b.i);
+  // The school's usual colours come first, so a subject looks the same to everyone. After that the most common subjects choose, then
+  // whichever comes first in the week.
+  const order = groups
+    .map(([id, group], i) => ({ id, group, i, usual: recognise(group[0].name, catalogue, yearGroup)?.colour }))
+    .sort((a, b) => Number(a.usual === undefined) - Number(b.usual === undefined) || b.group.length - a.group.length || a.i - b.i);
   const colours = assignColours(
-    order.map(({ id, group }) => ({ id, colour: vote(group.map(({ colour }) => colour ?? "white"), String)[0] })),
+    order.map(({ id, group, usual }) => ({ id, usual, colour: vote(group.map(({ colour }) => colour ?? "white"), String)[0] })),
     new Map(known.map(({ id, colour }) => [id, colour])),
   );
   const taken = new Set(known.map(({ short }) => short));

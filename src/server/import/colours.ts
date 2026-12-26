@@ -30,7 +30,7 @@ const CLOSEST: Record<CellColour, number | null> = {
 
 const apart = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-type Wanted = { id: string; colour: CellColour };
+type Wanted = { id: string; colour: CellColour; /** The palette index this school's students always see it in. */ usual?: number };
 
 /**
  * Nobody shares while there are colours to spare. Subjects earlier in the list choose first, then those that had no
@@ -51,9 +51,13 @@ export const assignColours = (subjects: Wanted[], kept: ReadonlyMap<string, numb
     return best;
   };
   const waiting = subjects.filter(({ id }) => !chosen.has(id));
-  for (const { id, colour } of waiting) {
-    const wanted = CLOSEST[colour];
+  for (const { id, colour, usual } of waiting) {
+    const wanted = usual ?? CLOSEST[colour];
     if (wanted === null) continue;
+    if (wanted === STONE) {
+      chosen.set(id, pick((i) => (i === STONE ? -1 : i)));
+      continue;
+    }
     const hue = HUES[wanted]!;
     chosen.set(id, pick((i) => (i === STONE ? 1000 : apart(HUES[i]!, hue))));
   }

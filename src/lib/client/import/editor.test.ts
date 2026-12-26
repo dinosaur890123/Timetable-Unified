@@ -237,3 +237,18 @@ describe("a period the school has taken away", () => {
     expect(saved.lessons.every((l) => l.week === "A")).toBe(true);
   });
 });
+
+describe("subjects the school teaches", () => {
+  const add = (names: string[]) => names.reduce((week, name) => addSubject(week, name, [], 9)!.week, EMPTY);
+  const colours = (names: string[]) => Object.fromEntries(add(names).subjects.map((s) => [s.name, s.colour]));
+
+  it("look the same whichever order they're added in", () => {
+    expect(colours(["Commerce", "Latin", "Drama", "Mathematics", "PDHPE"])).toMatchObject({ Mathematics: 0, PDHPE: 4 });
+    expect(new Set(Object.values(colours(["Commerce", "Latin", "Drama", "Mathematics", "PDHPE", "English", "Science", "Geography"]))).size).toBe(8);
+  });
+  it("can be called something else and still be found by a screenshot", () => {
+    const [maths] = add(["Maths"]).subjects;
+    expect(maths).toMatchObject({ id: "mathematics", name: "Maths", colour: 0 });
+    expect(add(["Maths", "Mathematics"]).subjects).toHaveLength(1);
+  });
+});

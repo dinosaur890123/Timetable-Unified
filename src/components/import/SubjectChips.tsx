@@ -8,6 +8,7 @@ import type { Subject } from "@/lib/timetable/types";
 import { cx } from "../ui/cx";
 import { Input } from "../ui/Field";
 import { TOUCH_ONLY } from "../ui/useMedia";
+import { useYear } from "./use-year";
 
 /** Choose a subject by pressing it, or by typing the start of its name and pressing Enter. Typing a new one makes it. */
 export const SubjectChips = ({ subjects, hidden = [], value, onChoose, typed = "", focus = Boolean(typed), label = "Subject", hideLabel, placeholder, quiet }: {
@@ -31,7 +32,7 @@ export const SubjectChips = ({ subjects, hidden = [], value, onChoose, typed = "
   const [text, setText] = useState(typed);
   const [at, setAt] = useState(0);
   useEffect(() => { if (focus && (typed || !window.matchMedia(TOUCH_ONLY).matches)) input.current?.focus(); }, [focus, typed]);
-  const options = matchSubjects(text, subjects).filter((o) => (!quiet || text.trim()) && !hidden.some((h) => h.name === o.name));
+  const options = matchSubjects(text, subjects, useYear()).filter((o) => (!quiet || text.trim()) && !hidden.some((h) => h.name === o.name));
   const active = text.trim() ? Math.min(at, options.length - 1) : -1;
   const choose = (name: string) => { setText(""); setAt(0); onChoose(name); };
   return (
